@@ -1,0 +1,9 @@
+{
+ "schema": 1,
+ "jar_sha256": "e3ba1bf2d1e2667c377e3a8b1ed9d799e4051054ffb63d035228efd9d74e2902",
+ "jar_size": 28998052,
+ "jar_name": "client.jar",
+ "captured_utc": "2026-12-23T04:26:18Z",
+ "label": "v3.8.5-2652.beta (12/22/2026) -> auto-remapped 2026-12-23",
+ "class_count": 1038
+}

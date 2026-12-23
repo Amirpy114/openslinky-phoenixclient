@@ -1,0 +1,7 @@
+{
+  "_comment": "Optional manual pins for the auto-update remapper. Normally empty; add entries only if the updater reports a wrong/missing mapping. class names are the baseline (current source) names, values are the new jar names.",
+  "prefix_alias": {"RenderArrow": "RendererLivingEntity"},
+  "classes": {},
+  "methods": {},
+  "fields": {}
+}

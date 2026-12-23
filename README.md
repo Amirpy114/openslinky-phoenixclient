@@ -121,16 +121,29 @@ mirrored in the diagnostic scripts) runs `update.py` before start-up:
 
 1. parse the new jar and match every baseline class, method and field with a
    rename-invariant matcher (no manual pins required),
-2. rewrite the loader (`src/engine/gui/jni_ids_phoenix.cpp`), the hook tables
+2. recover the Phoenix watchdog rules from the new jar
+   (`tools/phoenix_update/watchdog_guard.py`): filename/section markers,
+   signature strings, match threshold, known-file hashes, scan window and
+   scheduler period. Any newly flagged signature string found in emitted
+   `src/data/rdata.s` data gets a same-length neutral replacement which is
+   passed to `tools/sanitize_phoenix_strings.py --plan`; changes against the
+   previous rules are logged and stored in `tools/phoenix_update/watchdog.json`,
+3. rewrite the loader (`src/engine/gui/jni_ids_phoenix.cpp`), the hook tables
    (`src/engine/jni/hook_tables.inc`) and `bridge.json` /
    `src/engine/jni/jni_packet_and_render_accessors.cpp` /
    `src/engine/jni/jni_player_accessors.cpp` / `src/engine/base/java_natives_frame.cpp`,
-3. verify every translated class, member and hook site against the new jar,
-4. rebuild `build-release` (protected release when that build dir exists, otherwise
-   `build` Debug), run `protect_release.py`, deploy `phx_overlay.dll`, and
-   refresh the baseline.
+4. verify every translated class, member and hook site against the new jar,
+5. rebuild `build-release` (protected release when that build dir exists, otherwise
+   `build` Debug), run `protect_release.py`, and verify the built DLL against
+   every watchdog rule: deploy file name, PE section names, known-file
+   size/SHA-256 (padded if it ever collided), and the runtime
+   signature-string scan on the decrypted/plain image. If the filename marker
+   would match `phx_overlay.dll`, a marker-safe name is chosen and written to
+   `overlay_name.txt`, which the launchers read,
+6. deploy the verified DLL and refresh the baseline and `watchdog.json`.
 
-If any verification fails the sources are rolled back and the existing DLL is kept,
+If any verification fails (including a watchdog conflict that cannot be fixed
+automatically) the sources are rolled back and the existing deployed DLL is kept,
 so the game can still start. Logs, backups and failed translation reports live in
 `~/.slinky/phoenix_update/`. Manual use:
 
@@ -157,6 +170,33 @@ This copies only source/text files: `build*`, `dist`, `release`, compiled
 binaries (`.exe`, `.dll`, `.obj`, ...), PDBs, `__pycache__`, logs, archives and
 backup files (`*.bak*`) are excluded. The same rules are mirrored in `.gitignore`.
 
+### 6. Phoenix watchdog reference
+
+`docs/phoenix_watchdog/` is a readable Java reconstruction of Phoenix's
+anti-injection watchdog (`DWa`, `xif`, `Cck`, `UVb`, `rWf`) with its decoded
+signature tables and a standalone Maven project. It documents the five
+detection channels (file name, known-file hash, PE section prefix, image
+signature strings, `-javaagent` jar) and why the neutral deployment used here
+passes all of them.
+
+### 7. Standalone single-file app (`app/SlinkyPhoenix.exe`)
+
+`app/SlinkyPhoenix.cs` is a small standalone launcher/injector built with the
+built-in .NET Framework 4.x `csc.exe`:
+
+```bat
+cd app
+build.cmd ..\dist\SlinkyPhoenix\phx_overlay.dll
+```
+
+The build embeds the protected DLL as a managed resource (`PHX_OVERLAY_DLL`),
+so the resulting `SlinkyPhoenix.exe` needs no external DLL. On launch it finds
+a running Phoenix 1.8.9 game or starts one (directly from `resolved.json`, with
+Phoenix Launcher as fallback), waits for the game window, extracts the DLL to
+`%TEMP%\phx_overlay.dll` (or the name in `overlay_name.txt` beside the exe) and
+injects it with `LoadLibraryW`. Its only console output is `injecting....`; no
+log files are written. Rebuild the exe after the DLL changes.
+
 ### Running
 
 Inject `slinky.dll` (deployed as `phx_overlay.dll` for Phoenix 1.8.9) into the
@@ -175,6 +215,7 @@ src/logic/          per-module behaviour (.cpp) and its descriptor callbacks / s
 src/platform/       Windows layer, GL loader, NanoVG integration
 src/data/           data tables (fonts, strings, descriptors) - required to link
 include/slinky/     public headers
+app/                standalone SlinkyPhoenix.exe source (embedded-DLL launcher/injector)
 docs/               design notes and the symbol map
 third_party/        NanoVG and GL headers
 ```
