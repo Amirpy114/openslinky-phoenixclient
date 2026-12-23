@@ -1,0 +1,36 @@
+# build / packaging output
+build/
+build-*/
+release/
+dist/
+export/
+*.zip
+*.7z
+
+# compiled binaries / debug artifacts
+*.exe
+*.dll
+*.pdb
+*.obj
+*.lib
+*.o
+*.a
+*.so
+*.dmp
+*.map
+
+# python / tooling caches
+__pycache__/
+*.pyc
+*.pyo
+
+# backups / temporary files / logs
+*.bak
+*.bak-*
+*.orig
+*.old
+*.prev
+*.tmp
+*.log
+*~
+decrypted files/
