@@ -4,11 +4,12 @@ import java.io.File;
 import java.lang.management.ManagementFactory;
 
 /**
- * Reconstructed from Phoenix 1.8.9 v3.8.5-2652.beta class {@code rWf}.
+ * Reconstructed from Phoenix 1.8.9 class {@code sec}.
  *
- * <p>Inspects the JVM input arguments for {@code -javaagent:<path>} and scans the
- * referenced jar with {@link WatchdogSignatures#scanZip(File)}. The {@code -javaagent:}
- * prefix itself was stored encrypted ("EfB2LYMg6hNBwD8=" in {@code rWf.<clinit>}).</p>
+ * <p>Inspects JVM input arguments for {@code -javaagent:<path>} and scans the
+ * referenced jar with {@link WatchdogSignatures#scanZip(File)}. The
+ * {@code -javaagent:} prefix was stored encrypted in {@code sec.<clinit>}
+ * ("EfB2LYMg6hNBwD8=", decoded by {@code yld.Aqa}).</p>
  */
 public final class AgentArgumentCheck {
     private static final String JAVAAGENT_PREFIX = "-javaagent:";
@@ -18,8 +19,8 @@ public final class AgentArgumentCheck {
     }
 
     /**
-     * Obfuscated {@code rWf.Csa()}: returns {@code "agent"} when a -javaagent jar
-     * exists and contains at least two watchdog signatures, otherwise {@code null}.
+     * Obfuscated {@code sec.Csa()}: returns "agent" when a -javaagent jar exists
+     * and contains at least two watchdog signatures, otherwise null.
      */
     public static String findSuspiciousAgent() {
         for (String argument : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
@@ -34,7 +35,7 @@ public final class AgentArgumentCheck {
         return null;
     }
 
-    /** Obfuscated {@code rWf.yeo(String)}: strips {@code =options} after the jar path. */
+    /** Obfuscated {@code sec.x1i(String)}: strips {@code =options} after the jar path. */
     private static String stripAgentOptions(String value) {
         int equals = value.indexOf('=');
         return equals >= 0 ? value.substring(0, equals) : value;

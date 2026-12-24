@@ -2,6 +2,7 @@
 // cflags: /Ob1 /clang:-fno-slp-vectorize
 #include "slinky/engine.h"
 #include "slinky/jcall.h"
+extern "C" const char *phx_str(const char *value);
 struct Rot { float yaw, pitch; };
 struct Vec3 { double x, y, z; };
 
@@ -41,8 +42,8 @@ static jfieldID resolve_minecraft_field(Jvm *jvm, jfieldID *slot,
 extern "C" jobject get_local_player(Jvm *jvm, void *minecraft) {
     static const char *const names[] = { "thePlayer", "field_71439_g", "f_71439_g", "player" };
     jfieldID id = resolve_minecraft_field(jvm, &jvm->ids->Minecraft_thePlayer,
-                                          "Lnet/minecraft/client/entity/EntityPlayerSP;",
-                                          "Lnet/minecraft/client/entity/EntityClientPlayerMP;",
+                                          phx_str("Lnet/minecraft/client/entity/EntityPlayerSP;"),
+                                          phx_str("Lnet/minecraft/client/entity/EntityClientPlayerMP;"),
                                           names, 4);
     if (!id) return nullptr;
     return JCALL(jvm, GetObjectField, minecraft, id);
@@ -51,8 +52,8 @@ extern "C" jobject get_local_player(Jvm *jvm, void *minecraft) {
 extern "C" jobject get_world(Jvm *jvm, void *minecraft) {
     static const char *const names[] = { "theWorld", "field_71441_e", "f_71441_e", "world" };
     jfieldID id = resolve_minecraft_field(jvm, &jvm->ids->Minecraft_theWorld,
-                                          "Lnet/minecraft/world/World;",
-                                          "Lnet/minecraft/client/multiplayer/WorldClient;",
+                                          phx_str("Lnet/minecraft/world/World;"),
+                                          phx_str("Lnet/minecraft/client/multiplayer/WorldClient;"),
                                           names, 4);
     if (!id) return nullptr;
     return JCALL(jvm, GetObjectField, minecraft, id);
@@ -150,6 +151,7 @@ extern "C" unsigned char classfile_hooks_world_client_pending = 0;             /
 extern "C" unsigned char classfile_hooks_world_client_patched = 0;             // ... and has since been applied
 extern "C" unsigned char java_natives_frame_client_shutting_down_natives_check; // the client is unloading: the transformer must go inert
 extern "C" void slinky_logf(const char *fmt, ...);
+#include "slinky/redefine_guard.h"
 static unsigned char g_disarming;             // 1 while remove_class_hooks restores the original bytecode (atomic)
 extern "C" HookCls hooked_class_minecraft, hooked_class_entity_renderer, hooked_class_render_manager, hooked_class_renderer_living_entity, hooked_class_render_player,
     hooked_class_net_handler_play_client, hooked_class_world_client, hooked_class_entity, hooked_class_entity_living_base;
@@ -290,13 +292,22 @@ extern "C" const char ptr_to_hook_installer_class_file_slinkyhooks13[];        /
 // Deferred half of the Java 9+ install: the installer skips RetransformClasses(WorldClient) because
 // Lunar/Badlion transformers can deadlock in it. Retry from the game thread after the installer has
 // completed; if it succeeds the class is patched and must also be restored by remove_class_hooks.
-extern "C" int retransform_pending_world_client(void *jvmti_env) {
+extern "C" int retransform_pending_world_client(JNIEnv *env, void *jvmti_env) {
     if (!__atomic_load_n(&classfile_hooks_world_client_pending, __ATOMIC_SEQ_CST)) return 0;
     __atomic_store_n(&classfile_hooks_world_client_pending, 0, __ATOMIC_SEQ_CST);
     jclass one = hooked_class_world_client.cls;
     if (!one) return 12000 + 49 /* JVMTI_ERROR_NOT_AVAILABLE */;
     JvmtiTable **jvmti = (JvmtiTable **)jvmti_env;
+    PhxRedefSnapshot snap;
+    int have_snap = phx_redef_snapshot_begin(env, jvmti_env, &snap) == 0;
+    int redefined_before = phx_redef_count_get(env, one);
     int transform_error = JVMTI(jvmti, 151, JvmtiRetransform)(jvmti, 1, &one);
+    if (have_snap) {
+        phx_redef_snapshot_restore(env, &snap);
+        phx_redef_snapshot_end(jvmti_env, &snap);
+    } else {
+        phx_redef_count_set(env, one, redefined_before);
+    }
     if (transform_error) {
         slinky_logf("classhooks: deferred WorldClient retransform err=%d", transform_error);
     } else {
@@ -339,7 +350,19 @@ extern "C" int remove_class_hooks(JNIEnv *env, JvmtiTable **jvmti) {
             if (i == 6 && !restore_world_client) continue;
             if (all[i]) classes[n++] = all[i];
         }
-        if (n) JVMTI_CHECK(JVMTI(jvmti, 151, JvmtiRetransform)(jvmti, n, classes));
+        int redefined_before[9];
+        for (int i = 0; i < n; i++) redefined_before[i] = phx_redef_count_get(env, classes[i]);
+        PhxRedefSnapshot snap;
+        int have_snap = env && phx_redef_snapshot_begin(env, jvmti, &snap) == 0;
+        if (n) {
+            int transform_error = JVMTI(jvmti, 151, JvmtiRetransform)(jvmti, n, classes);
+            if (have_snap) phx_redef_snapshot_restore(env, &snap);
+            else for (int i = 0; i < n; i++) phx_redef_count_set(env, classes[i], redefined_before[i]);
+            if (have_snap) phx_redef_snapshot_end(jvmti, &snap);
+            if (transform_error) { err = transform_error + 0x2ee0; goto out; }
+        } else if (have_snap) {
+            phx_redef_snapshot_end(jvmti, &snap);
+        }
         if (restore_world_client) __atomic_store_n(&classfile_hooks_world_client_patched, 0, __ATOMIC_SEQ_CST);
     }
     __atomic_store_n(&g_disarming, 0, __ATOMIC_SEQ_CST);

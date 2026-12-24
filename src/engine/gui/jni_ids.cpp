@@ -2,6 +2,7 @@
 #include "slinky/engine.h"
 #include "slinky/gui_state.h"
 
+extern "C" const char *phx_str(const char *value);
 FN(unsigned long long, libc_strlen, (const char *str));
 // hex colour text filter (lower-cases A-F), max 6 chars
 extern "C" void hex_colour_text_filter(char *buf, char character) {
@@ -986,7 +987,7 @@ L_1a2e3:
     ids->MovingObjectPosition = (jclass)x;
     if (!x) goto L_1affe;
     if (*(unsigned char *)&ids->hasBlockPos == 0) goto L_1a563;
-    x = (void *)(*l->env)->GetFieldID(l->env, (jclass)x, ptr_to_str_a_in_jni_ids_26[v3 + m].name, str_lnet_minecraft_util_movingobje_in_jni_ids /* "Lnet/minecraft/util/MovingObjectPosition_MovingObjectType;" */);
+    x = (void *)(*l->env)->GetFieldID(l->env, (jclass)x, ptr_to_str_a_in_jni_ids_26[v3 + m].name, phx_str(str_lnet_minecraft_util_movingobje_in_jni_ids) /* "Lnet/minecraft/util/MovingObjectPosition_MovingObjectType;" */);
     goto L_1a57d;
 L_1a563:
     x = (void *)(*l->env)->GetFieldID(l->env, (jclass)x, ptr_to_str_a_in_jni_ids_26[v3 + m].name, ptr_to_str_a_in_jni_ids_26[v3 + m].sig);
@@ -1022,7 +1023,7 @@ L_1a676:
     if (!x) goto L_1aff8;
 L_1a741:
     if (!m) goto L_1a769;
-    x = (void *)(*l->env)->GetMethodID(l->env, (jclass)ids->MovingObjectPosition, str_init_in_jni_ids /* "<init>" */, str_lnet_minecraft_entity_entity_l /* "(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/Vec3;)V" */);
+    x = (void *)(*l->env)->GetMethodID(l->env, (jclass)ids->MovingObjectPosition, str_init_in_jni_ids /* "<init>" */, phx_str(str_lnet_minecraft_entity_entity_l) /* "(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/Vec3;)V" */);
     goto L_1a7a4;
 L_1a769:
     if (var == 0) goto L_1a794;
@@ -1648,9 +1649,9 @@ L_1cc41:
     ids->RendererLivingEntity = (jclass)x;
     if (!x) goto L_1affe;
     if (!m) goto L_1ce8c;
-    ids->RendererLivingEntity_renderNameMethodSignature = (void *)str_lnet_minecraft_entity_entityli_in_jni_ids /* "(Lnet/minecraft/entity/EntityLivingBase;DDD)V" */;
-    ids->RendererLivingEntity_canRenderNameMethodSignature = (void *)str_lnet_minecraft_entity_entityli_in_jni_ids_a /* "(Lnet/minecraft/entity/EntityLivingBase;)Z" */;
-    ids->RendererLivingEntity_doRenderMethodSignature = (void *)str_lnet_minecraft_entity_entityli_in_jni_ids_b /* "(Lnet/minecraft/entity/EntityLivingBase;DDDFF)V" */;
+    ids->RendererLivingEntity_renderNameMethodSignature = (void *)phx_str(str_lnet_minecraft_entity_entityli_in_jni_ids) /* "(Lnet/minecraft/entity/EntityLivingBase;DDD)V" */;
+    ids->RendererLivingEntity_canRenderNameMethodSignature = (void *)phx_str(str_lnet_minecraft_entity_entityli_in_jni_ids_a) /* "(Lnet/minecraft/entity/EntityLivingBase;)Z" */;
+    ids->RendererLivingEntity_doRenderMethodSignature = (void *)phx_str(str_lnet_minecraft_entity_entityli_in_jni_ids_b) /* "(Lnet/minecraft/entity/EntityLivingBase;DDDFF)V" */;
     if (m != 1) goto L_1cf08;
     ids->RendererLivingEntity_renderNameMethodName = (void *)((var == 0) ? str_passspecialrender /* "passSpecialRender" */ : str_rendername /* "renderName" */);
     ids->RendererLivingEntity_canRenderNameMethodName = (void *)str_canrendername /* "canRenderName" */;
@@ -1677,7 +1678,7 @@ L_1cf08:
     r8 = (const char *)(var == 0) ? str_func_77033_b /* "func_77033_b" */ : str_func_177067_a /* "func_177067_a" */;
 L_1cf46:
     ids->RendererLivingEntity_doRenderMethodName = (void *)rcx;
-    r9 = (const char *)str_lnet_minecraft_entity_entityli_in_jni_ids /* "(Lnet/minecraft/entity/EntityLivingBase;DDD)V" */;
+    r9 = phx_str(str_lnet_minecraft_entity_entityli_in_jni_ids) /* "(Lnet/minecraft/entity/EntityLivingBase;DDD)V" */;
     r8 = (const char *)r8;
 L_1cf4d:
     x = (void *)(*l->env)->GetMethodID(l->env, (jclass)x, r8, r9);
@@ -2043,7 +2044,7 @@ L_1e410:
     ids->C16PacketClientStatus_status = (jfieldID)x;
     if (!x) goto L_1e9d9;
     if (!m) goto L_1e4ed;
-    r9 = (const char *)str_lnet_minecraft_network_play_cl_in_jni_ids_a /* "(Lnet/minecraft/network/play/client/C16PacketClientStatus$EnumState;)V" */;
+    r9 = phx_str(str_lnet_minecraft_network_play_cl_in_jni_ids_a) /* "(Lnet/minecraft/network/play/client/C16PacketClientStatus$EnumState;)V" */;
     goto L_1e512;
 L_1e4ed:
     if (var == 0) goto L_1e504;
@@ -2061,7 +2062,7 @@ L_1e512:
     ids->C16PacketClientStatus_EnumState = (jclass)x;
     if (!x) goto L_1affe;
     if (!m) goto L_1e58d;
-    r9 = (const char *)str_lnet_minecraft_network_play_cl_in_jni_ids /* "Lnet/minecraft/network/play/client/C16PacketClientStatus$EnumState;" */;
+    r9 = phx_str(str_lnet_minecraft_network_play_cl_in_jni_ids) /* "Lnet/minecraft/network/play/client/C16PacketClientStatus$EnumState;" */;
     r8 = (const char *)str_open_inventory_achievement /* "OPEN_INVENTORY_ACHIEVEMENT" */;
     goto L_1e5b2;
 L_1e58d:

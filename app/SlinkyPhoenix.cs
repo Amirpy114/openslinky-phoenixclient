@@ -15,6 +15,7 @@ using System.IO;
 using System.Management;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
@@ -22,7 +23,9 @@ using System.Web.Script.Serialization;
 internal static class Program
 {
     private const string ResourceName = "PHX_OVERLAY_DLL";
+    private const string BaselineResourceName = "PHX_BASELINE_JSON";
     private const string DefaultDllName = "phx_overlay.dll";
+    private static string preferExternalDll = null;
     private const int StartupTimeoutSeconds = 180;
     private const int InjectDelaySeconds = 8;
 
@@ -102,15 +105,27 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        try
+        bool postUpdate = false;
+        if (args != null)
         {
-            Console.WriteLine("injecting....");
-            Console.Out.Flush();
+            foreach (string a in args)
+            {
+                if (string.Equals(a, "--post-update", StringComparison.OrdinalIgnoreCase)) postUpdate = true;
+            }
         }
-        catch { }
+        if (!postUpdate)
+        {
+            try
+            {
+                Console.WriteLine("injecting....");
+                Console.Out.Flush();
+            }
+            catch { }
+        }
 
         try
         {
+            if (TryAutoUpdate()) return 0;
             return Run();
         }
         catch
@@ -168,13 +183,26 @@ internal static class Program
         string dllName = ReadDeployName();
         if (IsModuleLoaded(targetPid, dllName)) return 0;
 
-        string dllPath = ExtractEmbeddedDll(dllName);
+        bool tempCopy = false;
+        string dllPath = null;
+        if (preferExternalDll != null && File.Exists(preferExternalDll))
+        {
+            dllPath = preferExternalDll;
+        }
+        if (dllPath == null)
+        {
+            dllPath = ExtractEmbeddedDll(dllName);
+            tempCopy = true;
+        }
         if (dllPath == null) return 1;
 
         bool ok = Inject(targetPid, dllPath);
 
         // The loaded image may stay locked until the game exits; try to clean up.
-        try { File.Delete(dllPath); } catch { }
+        if (tempCopy)
+        {
+            try { File.Delete(dllPath); } catch { }
+        }
 
         if (!ok) return 1;
         Thread.Sleep(800);
@@ -438,6 +466,367 @@ internal static class Program
             if (thread != IntPtr.Zero) CloseHandle(thread);
             if (mem != IntPtr.Zero) VirtualFreeEx(h, mem, UIntPtr.Zero, MEM_RELEASE);
             CloseHandle(h);
+        }
+    }
+
+    // ---------- automatic Phoenix update check / DLL+app rebuild ----------
+
+    // Before launching the game, compare the installed Phoenix client.jar hash
+    // with the baseline embedded in this executable.  When Phoenix was updated,
+    // run the local update pipeline (watchdog rule extraction + remap + release
+    // DLL rebuild + app rebuild with the new DLL embedded).  If the pipeline
+    // produced a new executable beside us, hand off to it and exit.
+    private static bool TryAutoUpdate()
+    {
+        try
+        {
+            string clientJar = FindPhoenixClientJar();
+            if (string.IsNullOrEmpty(clientJar) || !File.Exists(clientJar)) return false;
+            string embedded = ReadEmbeddedBaselineHash();
+            if (string.IsNullOrEmpty(embedded)) return false;
+            string actual = ComputeSha256(clientJar);
+            if (string.IsNullOrEmpty(actual)) return false;
+            if (string.Equals(embedded, actual, StringComparison.OrdinalIgnoreCase)) return false;
+
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            string root = null;
+            string updater = FindUpdater(exeDir, out root);
+            if (string.IsNullOrEmpty(updater)) return false;
+            string pythonExe = null;
+            List<string> prefix = null;
+            if (!FindPython(out pythonExe, out prefix)) return false;
+
+            bool ok = RunUpdater(pythonExe, prefix, updater, root, exeDir);
+            if (!ok) return false;
+
+            string target = Path.Combine(exeDir, "SlinkyPhoenix.exe");
+            string newExe = target + ".new";
+            string externalDll = Path.Combine(exeDir, ReadDeployName());
+            if (File.Exists(newExe))
+            {
+                if (File.Exists(externalDll)) preferExternalDll = externalDll;
+                return LaunchReplacement(target, newExe);
+            }
+            if (File.Exists(externalDll)) preferExternalDll = externalDll;
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string FindPhoenixClientJar()
+    {
+        try
+        {
+            string envJar = Env("SLINKY_PHOENIX_JAR");
+            if (!string.IsNullOrEmpty(envJar) && File.Exists(envJar)) return envJar;
+            string root = GetPhoenixStorageRoot();
+            if (root == null) return null;
+            string instDir = GetPhoenixInstanceDir(root);
+            if (instDir == null) return null;
+            string resolvedPath = Path.Combine(instDir, "resolved.json");
+            if (!File.Exists(resolvedPath)) return null;
+            Dictionary<string, object> resolved = LoadJsonFile(resolvedPath);
+            string clientJar = null;
+            Dictionary<string, object> client = GetDict(resolved, "client");
+            if (client != null) clientJar = ResolveRemappedPath(GetStr(client, "path"), root, instDir);
+            if (clientJar == null)
+            {
+                string cj = Path.Combine(instDir, "client\\client.jar");
+                if (File.Exists(cj)) clientJar = cj;
+            }
+            return clientJar;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string ComputeSha256(string path)
+    {
+        try
+        {
+            using (FileStream fs = File.OpenRead(path))
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(fs);
+                StringBuilder sb = new StringBuilder(hash.Length * 2);
+                for (int i = 0; i < hash.Length; i++) sb.Append(hash[i].ToString("x2"));
+                return sb.ToString();
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string ReadEmbeddedBaselineHash()
+    {
+        try
+        {
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(BaselineResourceName))
+            {
+                if (s == null) return null;
+                using (StreamReader r = new StreamReader(s, Encoding.UTF8))
+                {
+                    JavaScriptSerializer js = new JavaScriptSerializer();
+                    Dictionary<string, object> d = js.DeserializeObject(r.ReadToEnd()) as Dictionary<string, object>;
+                    return GetStr(d, "jar_sha256").Trim();
+                }
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string FindUpdater(string exeDir, out string root)
+    {
+        root = null;
+        try
+        {
+            string envRoot = Env("SLINKY_SOURCE_ROOT");
+            if (!string.IsNullOrEmpty(envRoot))
+            {
+                string s = Path.Combine(envRoot, "tools\\phoenix_update\\update.py");
+                if (File.Exists(s) && File.Exists(Path.Combine(envRoot, "CMakeLists.txt")))
+                {
+                    root = envRoot;
+                    return s;
+                }
+            }
+            try
+            {
+                DirectoryInfo d = new DirectoryInfo(exeDir.TrimEnd('\\', '/'));
+                for (int i = 0; i < 8 && d != null; i++, d = d.Parent)
+                {
+                    string s = Path.Combine(d.FullName, "tools\\phoenix_update\\update.py");
+                    if (File.Exists(s) && File.Exists(Path.Combine(d.FullName, "CMakeLists.txt")))
+                    {
+                        root = d.FullName;
+                        return s;
+                    }
+                }
+            }
+            catch { }
+            string[] txts = new string[] {
+                Path.Combine(exeDir, "tools\\source_root.txt"),
+                Path.Combine(exeDir, "source_root.txt")
+            };
+            foreach (string p in txts)
+            {
+                if (!File.Exists(p)) continue;
+                try
+                {
+                    string v = File.ReadAllText(p).Trim();
+                    if (v.Length == 0) continue;
+                    if (!Path.IsPathRooted(v)) v = Path.GetFullPath(Path.Combine(exeDir, v));
+                    if (File.Exists(Path.Combine(v, "CMakeLists.txt")))
+                    {
+                        string s = Path.Combine(v, "tools\\phoenix_update\\update.py");
+                        if (File.Exists(s))
+                        {
+                            root = v;
+                            return s;
+                        }
+                        string s2 = Path.Combine(exeDir, "tools\\phoenix_update\\update.py");
+                        if (File.Exists(s2))
+                        {
+                            root = v;
+                            return s2;
+                        }
+                    }
+                }
+                catch { }
+            }
+            // Conventional source-tree locations (no hardcoded user name) so a
+            // portable copy can still find the update pipeline when source_root.txt
+            // is missing or stale.
+            string home = Env("USERPROFILE");
+            if (!string.IsNullOrEmpty(home))
+            {
+                string[] guesses = new string[] {
+                    Path.Combine(home, "OpenSlinky"),
+                    Path.Combine(home, "Desktop\\OpenSlinky-GitHub"),
+                    Path.Combine(home, "Desktop\\OpenSlinky")
+                };
+                foreach (string g in guesses)
+                {
+                    try
+                    {
+                        string s = Path.Combine(g, "tools\\phoenix_update\\update.py");
+                        if (File.Exists(s) && File.Exists(Path.Combine(g, "CMakeLists.txt")))
+                        {
+                            root = g;
+                            return s;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            string local = Path.Combine(exeDir, "tools\\phoenix_update\\update.py");
+            if (File.Exists(local)) return local;
+        }
+        catch { }
+        return null;
+    }
+
+    private static bool FindPython(out string exe, out List<string> prefix)
+    {
+        exe = null;
+        prefix = new List<string>();
+        try
+        {
+            string pathVar = Env("PATH");
+            string[] dirs = pathVar.Split(';');
+            foreach (string raw in dirs)
+            {
+                if (string.IsNullOrEmpty(raw)) continue;
+                string d = raw.Trim().Trim('"');
+                if (d.Length == 0) continue;
+                foreach (string n in new string[] { "python.exe", "python3.exe" })
+                {
+                    try
+                    {
+                        string c = Path.Combine(d, n);
+                        if (File.Exists(c)) { exe = c; return true; }
+                    }
+                    catch { }
+                }
+            }
+            foreach (string raw in dirs)
+            {
+                if (string.IsNullOrEmpty(raw)) continue;
+                string d = raw.Trim().Trim('"');
+                if (d.Length == 0) continue;
+                try
+                {
+                    string c = Path.Combine(d, "py.exe");
+                    if (File.Exists(c)) { exe = c; prefix.Add("-3"); return true; }
+                }
+                catch { }
+            }
+            List<string> roots = new List<string>();
+            string la = Path.Combine(Env("LOCALAPPDATA"), "Programs\\Python");
+            if (Directory.Exists(la)) roots.Add(la);
+            string pf = Env("ProgramFiles");
+            if (Directory.Exists(pf)) roots.Add(pf);
+            foreach (string root in roots)
+            {
+                try
+                {
+                    string[] ds = Directory.GetDirectories(root, "Python*");
+                    Array.Sort(ds, StringComparer.OrdinalIgnoreCase);
+                    Array.Reverse(ds);
+                    foreach (string d in ds)
+                    {
+                        string c = Path.Combine(d, "python.exe");
+                        if (File.Exists(c)) { exe = c; return true; }
+                    }
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    private static bool RunUpdater(string pythonExe, List<string> prefix, string updater,
+                                   string root, string exeDir)
+    {
+        try
+        {
+            StringBuilder args = new StringBuilder();
+            foreach (string pfx in prefix)
+            {
+                if (args.Length > 0) args.Append(' ');
+                args.Append(pfx);
+            }
+            if (args.Length > 0) args.Append(' ');
+            args.Append(QuoteArg(updater));
+            if (!string.IsNullOrEmpty(root))
+            {
+                args.Append(" --source-root ").Append(QuoteArg(root));
+                string appDir = Path.GetFullPath(Path.Combine(root, "app")).TrimEnd('\\', '/');
+                string curDir = Path.GetFullPath(exeDir).TrimEnd('\\', '/');
+                if (!string.Equals(appDir, curDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    args.Append(" --deploy-dir ").Append(QuoteArg(curDir));
+                }
+            }
+            args.Append(" --force --quiet");
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = pythonExe;
+            psi.Arguments = args.ToString();
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            Process p = Process.Start(psi);
+            if (p == null) return false;
+            try
+            {
+                if (!p.WaitForExit(1200000))
+                {
+                    try { p.Kill(); } catch { }
+                    return false;
+                }
+                return p.ExitCode == 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool LaunchReplacement(string target, string newExe)
+    {
+        try
+        {
+            int pid = Process.GetCurrentProcess().Id;
+            string script = Path.Combine(Path.GetTempPath(), "phx_selfupdate_" + pid + ".cmd");
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("@echo off");
+            sb.AppendLine("setlocal");
+            sb.AppendLine(":wait");
+            sb.AppendLine("tasklist /FI \"PID eq " + pid + "\" /NH 2>nul | find /I \"" + pid + "\" >nul");
+            sb.AppendLine("if not errorlevel 1 (");
+            sb.AppendLine("  ping -n 2 127.0.0.1 >nul");
+            sb.AppendLine("  goto wait");
+            sb.AppendLine(")");
+            sb.AppendLine("set /a tries=0");
+            sb.AppendLine(":movetry");
+            sb.AppendLine("set /a tries+=1");
+            sb.AppendLine("move /Y \"" + newExe + "\" \"" + target + "\" >nul 2>nul");
+            sb.AppendLine("if errorlevel 1 if %tries% lss 10 (");
+            sb.AppendLine("  ping -n 2 127.0.0.1 >nul");
+            sb.AppendLine("  goto movetry");
+            sb.AppendLine(")");
+            sb.AppendLine("start \"\" \"" + target + "\" --post-update");
+            sb.AppendLine("del \"%~f0\" >nul 2>nul");
+            File.WriteAllText(script, sb.ToString(), Encoding.ASCII);
+
+            ProcessStartInfo psi = new ProcessStartInfo();
+            string systemDir = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            psi.FileName = Path.Combine(systemDir, "cmd.exe");
+            psi.Arguments = "/c \"" + script + "\"";
+            psi.WorkingDirectory = Path.GetTempPath();
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            Process.Start(psi);
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 

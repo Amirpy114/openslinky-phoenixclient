@@ -41,8 +41,10 @@ import time
 DEFAULT_KEY = bytes([60, 154, 23, 91, 226, 65, 141, 118, 47, 180, 5, 201, 110, 211, 26, 136])
 
 DEFAULT_RULES = {
-    'schema': 1,
-    'filename_marker': 'slinky',
+    'schema': 2,
+    'content_marker': 'net/minecraft/',
+    'content_threshold': 20,
+    'filename_marker': '',
     'section_prefix': '.slinky',
     'signatures': [
         'SlinkyHooks13',
@@ -53,18 +55,15 @@ DEFAULT_RULES = {
         'dev.slinky.inject.Bootstrap',
     ],
     'threshold': 2,
-    'known_files': {
-        '46087920': 'cc96a657c49c9aac0da696c3c61cde1b44ec39a0ae08f9a1d2198dc16a13cf81',
-        '9497088': '5017c1c70874416396a5ade2b29852ea92c9cdb4c3801aa6ae0fa9f123f20934',
-        '3486692': '907d59a0b473c777b030fc5bd2edb778c90e7c8ca56fbd98fe2c5fd48ac85798',
-        '2464256': '47d00a4fb5b08701fc895ab62803ecbf68c5486fc41a721b51e13d060691a3c9',
-    },
+    'known_files': {},
     'scan': {'buffer_size': 65536, 'window_step': 61440, 'pe_probe_size': 4096},
-    'decoder': {'class': 'oSc', 'method': 'ykg', 'key': list(DEFAULT_KEY)},
-    'classes': {'signature': 'Cck', 'scanner': 'xif', 'scheduler': 'DWa', 'module': 'UVb', 'agent': 'rWf'},
-    'scheduler': {'classes': ['DWa'], 'period_seconds': 5, 'thread': 'Phoenix-Worker'},
-    'halt_classes': ['DWa'],
-    'agent_classes': ['rWf'],
+    'decoder': {'class': 'yld', 'method': 'Aqa', 'key': list(DEFAULT_KEY)},
+    'classes': {'signature': 'srg', 'scanner': 'bjl', 'scheduler': 'VPh', 'module': 'Cjb',
+                'agent': 'sec', 'monitor': 'uCl'},
+    'scheduler': {'classes': ['VPh'], 'period_seconds': 15, 'thread': 'Phoenix-Worker',
+                  'delays_ms': [[5000, 30000], [15000, 60000]]},
+    'halt_classes': ['VPh'],
+    'agent_classes': ['sec'],
 }
 
 
@@ -237,25 +236,6 @@ def _extract_rules_from_class(cn, cls, decoders, decoder_info):
                     known_files[str(pending_long)] = d.lower()
                     pending_long = None
 
-    # -- marker strings (filename marker + PE section prefix) ----------------
-    filename_field = None
-    section_field = None
-    for m in cls.get('methods', []):
-        refs_m = m[4]
-        mrefs = {(r[2], r[3]) for r in refs_m if r[1] == 'method'}
-        fields = []
-        for r in refs_m:
-            if r[1] != 'field' or r[2] != cn:
-                continue
-            if _field_desc(cls, r[3]) == 'Ljava/lang/String;' and r[3] not in fields:
-                fields.append(r[3])
-        if not fields:
-            continue
-        if ('java/io/File', 'getName') in mrefs and ('java/lang/String', 'contains') in mrefs:
-            filename_field = fields[0]
-        if ('java/lang/String', 'startsWith') in mrefs and fields:
-            section_field = fields[0]
-
     def field_value(fname):
         if not fname:
             return None
@@ -272,17 +252,62 @@ def _extract_rules_from_class(cn, cls, decoders, decoder_info):
                 return before[-1]
         return None
 
-    filename_marker = field_value(filename_field)
-    section_prefix = field_value(section_field)
+    # -- marker strings ------------------------------------------------------
+    # Two watchdog generations are recognised:
+    #   * old: filename marker (File.getName/contains) + PE section prefix
+    #   * new (12/2026): PE section prefix + content marker ("net/minecraft/")
+    #     counted by a String.indexOf helper (no filename marker at all).
+    string_fields = {}
+    for fname, fdesc, _fflags in cls.get('fields', []):
+        if fdesc == 'Ljava/lang/String;':
+            value = field_value(fname)
+            if value:
+                string_fields[fname] = value
+
+    filename_field = None
+    section_field = None
+    content_field = None
+    for m in cls.get('methods', []):
+        refs_m = m[4]
+        mrefs = {(r[2], r[3]) for r in refs_m if r[1] == 'method'}
+        fields = []
+        for r in refs_m:
+            if r[1] != 'field' or r[2] != cn:
+                continue
+            if r[3] in string_fields and r[3] not in fields:
+                fields.append(r[3])
+        if not fields:
+            continue
+        if ('java/io/File', 'getName') in mrefs and ('java/lang/String', 'contains') in mrefs:
+            filename_field = fields[0]
+        if ('java/lang/String', 'startsWith') in mrefs:
+            section_field = fields[0]
+        if ('java/lang/String', 'indexOf') in mrefs:
+            for f in fields:
+                if f != section_field:
+                    content_field = f
+                    break
+
+    section_prefix = string_fields.get(section_field)
+    content_marker = string_fields.get(content_field)
+    filename_marker = string_fields.get(filename_field)
     others = _strip_prefixes(signatures, dec)
-    if not filename_marker:
-        cand = [s for s in others if not s.startswith('.') and s != section_prefix]
-        filename_marker = cand[0] if cand else 'slinky'
     if not section_prefix:
         cand = [s for s in others if s.startswith('.')]
         section_prefix = cand[0] if cand else '.slinky'
+    if not content_marker:
+        # content markers look like a package prefix (end with '/') and are
+        # never prefixed with '.'
+        cand = [s for s in others
+                if not s.startswith('.') and s not in signatures and s.endswith('/')]
+        content_marker = cand[0] if cand else ''
+    if not filename_marker and not content_marker:
+        cand = [s for s in others if not s.startswith('.') and s != section_prefix]
+        filename_marker = cand[0] if cand else ''
+    filename_marker = filename_marker or ''
+    content_marker = content_marker or ''
 
-    # -- threshold: int compared against Set.size() --------------------------
+    # -- thresholds: Set.size() for signatures, counter compare for marker ---
     vals = []
     for m in cls.get('methods', []):
         mt = m[3]
@@ -295,6 +320,37 @@ def _extract_rules_from_class(cn, cls, decoders, decoder_info):
                         break
     threshold = collections.Counter(vals).most_common(1)[0][0] if vals else 2
 
+    content_threshold = 20
+    if content_marker and content_field:
+        counter_helpers = set()
+        for m in cls.get('methods', []):
+            mrefs = {(r[2], r[3]) for r in m[4] if r[1] == 'method'}
+            if any(r[1] == 'field' and r[2] == cn and r[3] == content_field for r in m[4]) and \
+               ('java/lang/String', 'indexOf') in mrefs:
+                counter_helpers.add(m[0])
+        found = None
+        for m in cls.get('methods', []):
+            mt = m[3]
+            for r in m[4]:
+                if found is not None:
+                    break
+                if r[1] == 'method' and r[2] == cn and r[3] in counter_helpers:
+                    for k in range(r[0] + 1, len(mt) - 1):
+                        t = mt[k]
+                        val = None
+                        if t[0] == 'iconst':
+                            val = t[1]
+                        elif t[0] == 'const' and t[1] == 'int':
+                            val = t[2]
+                        if val is not None and 4 <= val <= 10000 and \
+                           mt[k + 1][0] == 'br' and 159 <= mt[k + 1][1] <= 166:
+                            found = val
+                            break
+            if found is not None:
+                break
+        if found is not None:
+            content_threshold = found
+
     # -- scan geometry constants ---------------------------------------------
     scan = dict(DEFAULT_RULES['scan'])
     ints = [t[2] for t in toks if t[0] == 'const' and t[1] == 'int' and 1024 <= t[2] <= (1 << 20)]
@@ -306,7 +362,9 @@ def _extract_rules_from_class(cn, cls, decoders, decoder_info):
                 scan['window_step'] = t[2]
 
     return {
-        'schema': 1,
+        'schema': 2,
+        'content_marker': content_marker,
+        'content_threshold': content_threshold,
         'filename_marker': filename_marker,
         'section_prefix': section_prefix,
         'signatures': signatures,
@@ -318,35 +376,65 @@ def _extract_rules_from_class(cn, cls, decoders, decoder_info):
     }
 
 
-def _related_classes(jar, signature_class=None):
+def _related_classes(jar, signature_class=None, decoders=None):
     halt = []
+    reflection_halt = []
     agent_input = []
     agent_mx = []
+    agent_arg = []
     module = []
-    scheduler = []
+    scheduler_candidates = []
     agent_jar_check = []
+    monitor = []
+
+    # The agent-jar scan helper is any static method of the signature class
+    # that takes a File and returns a Set (old name uMf, new name SZd).
+    jar_scan_methods = set()
+    if signature_class and signature_class in jar:
+        for m in jar[signature_class].get('methods', []):
+            if m[1] == '(Ljava/io/File;)Ljava/util/Set;':
+                jar_scan_methods.add(m[0])
+
     for cn, cls in jar.items():
         owners = set()
+        decoded_strings = set()
         for m in cls.get('methods', []):
             for r in m[4]:
                 if r[1] == 'method':
                     owners.add((r[2], r[3], r[4]))
+            if decoders:
+                for _pos, text in _decoded_tokens(m, decoders):
+                    decoded_strings.add(text)
+
         def has(owner, name):
             return any(o == owner and n == name for o, n, _d in owners)
 
         if has('java/lang/Runtime', 'halt'):
             halt.append(cn)
+        # New layout (12/2026): halt is reached through reflection:
+        # Class.forName("java.lang.Runtime"), getMethod("getRuntime"/"halt"), invoke.
+        if 'halt' in decoded_strings and has('java/lang/reflect/Method', 'invoke') and \
+                (has('java/lang/Class', 'getMethod') or has('java/lang/Class', 'forName')):
+            reflection_halt.append(cn)
         if has('java/lang/management/RuntimeMXBean', 'getInputArguments'):
             agent_input.append(cn)
         if has('java/lang/management/ManagementFactory', 'getRuntimeMXBean'):
             agent_mx.append(cn)
+        if any('javaagent' in s for s in decoded_strings):
+            agent_arg.append(cn)
         if has('com/sun/jna/platform/win32/Kernel32Util', 'getModules'):
             module.append(cn)
-        if has('java/util/concurrent/ScheduledExecutorService', 'scheduleWithFixedDelay'):
-            scheduler.append(cn)
-        if signature_class and any(o == signature_class and n == 'uMf' and
-                                   d == '(Ljava/io/File;)Ljava/util/Set;' for o, n, d in owners):
+        if has('java/util/concurrent/ScheduledExecutorService', 'scheduleWithFixedDelay') or \
+           (has('java/util/concurrent/Executors', 'newSingleThreadScheduledExecutor') and
+                (has('com/google/common/util/concurrent/ThreadFactoryBuilder', 'setNameFormat') or
+                 has('java/util/concurrent/ScheduledExecutorService', 'schedule'))):
+            scheduler_candidates.append(cn)
+        if signature_class and cn != signature_class and \
+                any(o == signature_class and n in jar_scan_methods for o, n, _d in owners):
             agent_jar_check.append(cn)
+        if any('classRedefinedCount' in s for s in decoded_strings):
+            monitor.append(cn)
+
     modset = set(module)
     scanner = []
     for cn, cls in jar.items():
@@ -356,16 +444,36 @@ def _related_classes(jar, signature_class=None):
             if any(r[1] == 'method' and r[2] in modset for r in m[4]):
                 scanner.append(cn)
                 break
-    agent = sorted(set(agent_jar_check)) or sorted(set(agent_input)) or sorted(set(agent_mx))
-    return sorted(set(halt)), agent, sorted(set(scanner)), sorted(set(scheduler)), sorted(modset)
+    halt_all = sorted(set(halt) | set(reflection_halt))
+    halt_set = set(halt_all)
+    # Only the watchdog scheduler is wanted.  Many unrelated modules also use
+    # scheduled executors (session timers, keep-alive threads, ...).  The
+    # watchdog scheduler is the one that reaches a halt class (usually it is
+    # the halt class itself, e.g. old DWa / new VPh) or calls into it.
+    scheduler = []
+    for cn in sorted(set(scheduler_candidates)):
+        if cn in halt_set:
+            scheduler.append(cn)
+            continue
+        for m in jar.get(cn, {}).get('methods', []):
+            if any(r[1] in ('method', 'field') and r[2] in halt_set for r in m[4]):
+                scheduler.append(cn)
+                break
+    agent = (sorted(set(agent_arg)) or sorted(set(agent_jar_check)) or
+             sorted(set(agent_input)) or sorted(set(agent_mx)))
+    return (halt_all, agent, sorted(set(scanner)), scheduler,
+            sorted(modset), sorted(set(monitor)))
 
 
-def _scheduler_info(jar, scheduler_classes):
+def _scheduler_info(jar, scheduler_classes, decoders=None):
     period = 5
     thread = 'Phoenix-Worker'
+    delays = []
     for cn in scheduler_classes:
         cls = jar.get(cn) or {}
         for m in cls.get('methods', []):
+            if m[0] == '<clinit>':
+                continue
             toks, refs = m[3], m[4]
             for r in refs:
                 if r[1] == 'method' and r[2] == 'java/util/concurrent/ScheduledExecutorService' and \
@@ -382,14 +490,32 @@ def _scheduler_info(jar, scheduler_classes):
                             period = int(v)
                             break
                     break
-            for t in toks:
-                if t[0] == 'str':
-                    s = t[1]
-                    if s and 2 < len(s) < 64 and all(0x20 <= ord(c) <= 0x7E for c in s) and \
-                            _decode(s, [(None, None, DEFAULT_KEY)]) is None:
-                        if 'Worker' in s or 'Phoenix' in s:
-                            thread = s
-    return {'classes': scheduler_classes, 'period_seconds': period, 'thread': thread}
+            # New layout: wrapper methods pass two millisecond bounds to a
+            # jittered schedule helper, e.g. nextLong(15000, 60001).
+            if any(r[1] == 'method' and r[2] == cn and 'JJ' in (r[4] or '') for r in refs):
+                longs = []
+                for t in toks:
+                    if t[0] == 'lconst':
+                        longs.append(t[1])
+                    elif t[0] == 'const' and t[1] == 'long':
+                        longs.append(t[2])
+                valid = [int(v) for v in longs if 1000 <= v <= 3600000]
+                if len(valid) >= 2:
+                    delays.append([valid[0], valid[1]])
+            candidates = [t[1] for t in toks if t[0] == 'str']
+            if decoders:
+                candidates += [text for _pos, text in _decoded_tokens(m, decoders)]
+            for s in candidates:
+                if s and 2 < len(s) < 64 and all(0x20 <= ord(c) <= 0x7E for c in s):
+                    if 'Worker' in s or 'Phoenix' in s:
+                        thread = s
+    delays = sorted({tuple(d) for d in delays})
+    if delays:
+        period = max(d[0] for d in delays) // 1000
+    out = {'classes': scheduler_classes, 'period_seconds': period, 'thread': thread}
+    if delays:
+        out['delays_ms'] = [list(d) for d in delays]
+    return out
 
 
 def extract_rules(jar):
@@ -435,18 +561,21 @@ def extract_rules(jar):
     if not best:
         return None
 
-    halt, agent, scanner, scheduler, module = _related_classes(jar, best['classes'].get('signature'))
+    halt, agent, scanner, scheduler, module, monitor = _related_classes(
+        jar, best['classes'].get('signature'), decoders)
     if scanner:
         best['classes']['scanner'] = scanner[0] if len(scanner) == 1 else scanner
     if scheduler:
         best['classes']['scheduler'] = scheduler[0] if len(scheduler) == 1 else scheduler
     if module:
         best['classes']['module'] = module[0] if len(module) == 1 else module
-    best['classes']['agent'] = agent[0] if len(agent) == 1 else (agent or 'rWf')
-    best['scheduler'] = _scheduler_info(jar, scheduler or ['DWa'])
-    best['halt_classes'] = halt or ['DWa']
-    best['agent_classes'] = agent or ['rWf']
-    best['schema'] = 1
+    if monitor:
+        best['classes']['monitor'] = monitor[0] if len(monitor) == 1 else monitor
+    best['classes']['agent'] = agent[0] if len(agent) == 1 else (agent or best['classes'].get('agent', ''))
+    best['scheduler'] = _scheduler_info(jar, scheduler or best['classes'].get('scheduler') or [], decoders)
+    best['halt_classes'] = halt or scheduler or best['halt_classes']
+    best['agent_classes'] = agent or best.get('agent_classes') or []
+    best['schema'] = 2
     return best
 
 
@@ -473,7 +602,7 @@ def load_rules(update_dir):
 
 def save_rules(update_dir, rules, jar_digest=''):
     data = {
-        'schema': 1,
+        'schema': 2,
         'jar_sha256': jar_digest,
         'captured_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'rules': rules,
@@ -489,9 +618,15 @@ def save_rules(update_dir, rules, jar_digest=''):
 
 def diff_rules(old, new):
     out = []
-    for k in ('filename_marker', 'section_prefix', 'threshold'):
+    for k in ('filename_marker', 'content_marker', 'content_threshold',
+              'section_prefix', 'threshold', 'halt_classes', 'agent_classes'):
         if old.get(k) != new.get(k):
             out.append('%s: %r -> %r' % (k, old.get(k), new.get(k)))
+    for k in ('signature', 'scanner', 'scheduler', 'module', 'agent', 'monitor'):
+        oc = (old.get('classes') or {}).get(k)
+        nc = (new.get('classes') or {}).get(k)
+        if oc != nc:
+            out.append('classes.%s: %r -> %r' % (k, oc, nc))
     osigs = list(old.get('signatures') or [])
     nsigs = list(new.get('signatures') or [])
     added = [s for s in nsigs if s not in osigs]
@@ -517,6 +652,8 @@ def diff_rules(old, new):
         out.append('scan period: %r -> %r seconds' % (osp.get('period_seconds'), nsp.get('period_seconds')))
     if osp.get('thread') != nsp.get('thread'):
         out.append('worker thread: %r -> %r' % (osp.get('thread'), nsp.get('thread')))
+    if osp.get('delays_ms') != nsp.get('delays_ms'):
+        out.append('scan delays (ms): %r -> %r' % (osp.get('delays_ms'), nsp.get('delays_ms')))
     oscan = old.get('scan') or {}
     nscan = new.get('scan') or {}
     for k in ('buffer_size', 'window_step', 'pe_probe_size'):
@@ -688,6 +825,68 @@ def find_signatures(image, signatures, buffer_size=65536, step=61440):
     return found
 
 
+def simulate_marker_relocation(image, marker):
+    """Model string_reloc.cpp on a module image.
+
+    Finds every NUL-terminated string inside the PE '.rdata' section that
+    contains the content marker, clears those strings and returns
+    (before_count, after_count, strings_cleared).  All other sections are
+    left unchanged on purpose: if a future build emits marker text in .text or
+    .data the residual count exposes it and verification fails.
+    """
+    needle = marker.encode('latin-1') if isinstance(marker, str) else bytes(marker)
+    if not needle or not image:
+        return 0, 0, 0
+    before = image.count(needle)
+    if len(image) < 24 or struct.unpack_from('<H', image, 0)[0] != 0x5A4D:
+        return before, before, 0
+    pe = struct.unpack_from('<I', image, 0x3C)[0]
+    if pe < 0 or pe > len(image) - 24:
+        return before, before, 0
+    if struct.unpack_from('<I', image, pe)[0] != 0x00004550:
+        return before, before, 0
+    nsec, = struct.unpack_from('<H', image, pe + 6)
+    optsize, = struct.unpack_from('<H', image, pe + 20)
+    table = pe + 24 + optsize
+    rdata = None
+    for i in range(nsec):
+        off = table + i * 40
+        if off < 0 or off > len(image) - 40:
+            break
+        name = image[off:off + 8].decode('latin-1').strip('\x00 ')
+        if name == '.rdata':
+            vsize, vaddr, rawsize, rawptr = struct.unpack_from('<IIII', image, off + 8)
+            start = rawptr
+            end = min(len(image), rawptr + rawsize)
+            if rawptr < len(image) and rawsize:
+                rdata = (start, end)
+            break
+    if not rdata:
+        return before, before, 0
+    start, end = rdata
+    sim = bytearray(image)
+    cleared = 0
+    i = start
+    while i + len(needle) <= end:
+        if sim[i:i + len(needle)] != needle:
+            i += 1
+            continue
+        a = i
+        while a > start and sim[a - 1] != 0:
+            a -= 1
+        b = i
+        while b < end and sim[b] != 0:
+            b += 1
+        # zero the string body and its NUL terminator (if present)
+        zend = b + 1 if b < end else b
+        if any(sim[a:zend]):
+            cleared += 1
+        sim[a:zend] = b'\x00' * (zend - a)
+        i = zend
+    after = sim.count(needle)
+    return before, after, cleared
+
+
 def verify_overlay(deploy_path, scan_path, rules, deploy_name, log=None):
     """Verify a built DLL against the extracted watchdog rules.
 
@@ -696,7 +895,8 @@ def verify_overlay(deploy_path, scan_path, rules, deploy_name, log=None):
                  checks. If its size+hash matches a known-file entry, harmless
                  zero padding is appended to the file so both change.
     scan_path:   unencrypted image (release: slinky.plain.dll; debug: the same
-                 debug DLL) used for the runtime string-signature scan.
+                 debug DLL) used for the runtime content-marker relocation
+                 simulation and string-signature scan.
     Returns (ok, problems).
     """
     problems = []
@@ -767,12 +967,32 @@ def verify_overlay(deploy_path, scan_path, rules, deploy_name, log=None):
     else:
         say('watchdog verify: %d/%d signature(s) present (threshold %d) -> clean'
             % (len(found), len(sigs), threshold))
+
+    # content-marker scan: the watchdog counts occurrences of e.g.
+    # "net/minecraft/" across the whole module image.  string_reloc.cpp clears
+    # marker-bearing NUL-terminated strings in .rdata at DLL init; verify that
+    # after that relocation the residual count stays below the threshold.
+    content_marker = rules.get('content_marker') or ''
+    content_threshold = max(1, int(rules.get('content_threshold') or 20))
+    if content_marker:
+        before, after, cleared = simulate_marker_relocation(data, content_marker)
+        if after >= content_threshold:
+            problems.append('overlay image still has %d occurrence(s) of content marker %r after '
+                            '.rdata relocation (threshold %d; %d before, %d strings cleared)'
+                            % (after, content_marker, content_threshold, before, cleared))
+        else:
+            say('watchdog verify: content marker %r %d -> %d occurrence(s) after relocation '
+                '(%d strings cleared, threshold %d) -> clean'
+                % (content_marker, before, after, cleared, content_threshold))
     return (not problems), problems
 
 
 def rules_summary(rules):
-    return ('filename=%r section=%r signatures=%d known_files=%d threshold=%s period=%ss scan=%s'
-            % (rules.get('filename_marker'), rules.get('section_prefix'),
+    return ('content=%r/%s filename=%r section=%r signatures=%d known_files=%d threshold=%s '
+            'period=%ss delays=%s thread=%r scan=%s'
+            % (rules.get('content_marker'), rules.get('content_threshold'),
+               rules.get('filename_marker'), rules.get('section_prefix'),
                len(rules.get('signatures') or []), len(rules.get('known_files') or {}),
                rules.get('threshold'), (rules.get('scheduler') or {}).get('period_seconds'),
-               rules.get('scan')))
+               (rules.get('scheduler') or {}).get('delays_ms'),
+               (rules.get('scheduler') or {}).get('thread'), rules.get('scan')))

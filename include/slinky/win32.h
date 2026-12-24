@@ -79,5 +79,6 @@ __declspec(dllimport) void WINAPI OutputDebugStringA(const char *text);
 __declspec(dllimport) HMODULE WINAPI LoadLibraryA(const char *name);
 __declspec(dllimport) BOOL WINAPI DisableThreadLibraryCalls(HMODULE m);
 __declspec(dllimport) BOOL WINAPI VirtualProtect(void *addr, size_t size, DWORD new_protect, DWORD *old_protect);
+__declspec(dllimport) void *WINAPI VirtualAlloc(void *addr, size_t size, DWORD alloc_type, DWORD protect);
 wchar_t *_wgetenv(const wchar_t *name);
 }

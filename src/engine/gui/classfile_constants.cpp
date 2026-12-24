@@ -172,6 +172,7 @@ out_:
 }
 
 FN(jclass, find_class, (jobject loader, JNIEnv *env, const char *name));
+extern "C" const char *phx_str(const char *value);
 extern "C" const char str_net_minecraft_client_minecraft_in_classfile_constants[], str_field_71439_g_in_classfile_constants[], str_lnet_minecraft_client_entity_e_in_classfile_constants[], str_lnet_minecraft_client_entity_e_in_classfile_constants_a[], str_theplayer_in_classfile_constants[],
     str_bao_in_classfile_constants[], str_i_in_classfile_constants[], str_ljava_io_file[], str_ave_in_classfile_constants[], str_n_in_classfile_constants[];
 struct Mapping { int player; int names; unsigned char padding_08; };   // player: 0 = ClientPlayerMP, 1 = PlayerSP; names: 0/1 obf, 1 MCP, 2 SRG
@@ -179,8 +180,8 @@ struct Mapping { int player; int names; unsigned char padding_08; };   // player
 extern "C" int fill_jni_ids(Mapping *out, jobject loader, JNIEnv *env) {
     // Phoenix 1.8.9 (v3.8.5+, re-obfuscated 12/2026): Minecraft = Dua, static theMinecraft = u1m.
     {
-        jclass np = find_class(loader, env, "Dua");
-        if (np && (*env)->GetStaticFieldID(env, np, "u1m", "LDua;")) { *(long long *)out = 2; return 0; }
+        jclass np = find_class(loader, env, "Uj");
+        if (np && (*env)->GetStaticFieldID(env, np, "Lmn", "LUj;")) { *(long long *)out = 2; return 0; }
         (*env)->ExceptionClear(env);
     }
     // Older Phoenix 1.8.9 builds (Minecraft = LR, static theMinecraft = v).
@@ -205,13 +206,13 @@ extern "C" int fill_jni_ids(Mapping *out, jobject loader, JNIEnv *env) {
     }
     jclass mc = find_class(loader, env, str_net_minecraft_client_minecraft_in_classfile_constants);   // net.minecraft.client.Minecraft
     if (mc) {
-        if ((*env)->GetFieldID(env, mc, str_field_71439_g_in_classfile_constants, str_lnet_minecraft_client_entity_e_in_classfile_constants)) { *(long long *)out = 0x200000000ll; return 0; }
+        if ((*env)->GetFieldID(env, mc, str_field_71439_g_in_classfile_constants, phx_str(str_lnet_minecraft_client_entity_e_in_classfile_constants))) { *(long long *)out = 0x200000000ll; return 0; }
         (*env)->ExceptionClear(env);
-        if ((*env)->GetFieldID(env, mc, str_field_71439_g_in_classfile_constants, str_lnet_minecraft_client_entity_e_in_classfile_constants_a)) { *(long long *)out = 0x200000001ll; return 0; }
+        if ((*env)->GetFieldID(env, mc, str_field_71439_g_in_classfile_constants, phx_str(str_lnet_minecraft_client_entity_e_in_classfile_constants_a))) { *(long long *)out = 0x200000001ll; return 0; }
         (*env)->ExceptionClear(env);
-        if ((*env)->GetFieldID(env, mc, str_theplayer_in_classfile_constants, str_lnet_minecraft_client_entity_e_in_classfile_constants)) { *(long long *)out = 0x100000000ll; out->padding_08 = 0; return 0; }
+        if ((*env)->GetFieldID(env, mc, str_theplayer_in_classfile_constants, phx_str(str_lnet_minecraft_client_entity_e_in_classfile_constants))) { *(long long *)out = 0x100000000ll; out->padding_08 = 0; return 0; }
         (*env)->ExceptionClear(env);
-        if ((*env)->GetFieldID(env, mc, str_theplayer_in_classfile_constants, str_lnet_minecraft_client_entity_e_in_classfile_constants_a)) { *(long long *)out = 0x100000001ll; out->padding_08 = 0; return 0; }
+        if ((*env)->GetFieldID(env, mc, str_theplayer_in_classfile_constants, phx_str(str_lnet_minecraft_client_entity_e_in_classfile_constants_a))) { *(long long *)out = 0x100000001ll; out->padding_08 = 0; return 0; }
         (*env)->ExceptionClear(env);
         return 0x3eb;
     }

@@ -44,7 +44,7 @@ extern "C" void restore_game_window(void);                             // undo h
 extern "C" const char str_slinky_in_profiles[], str_settings[], str_name[], str_profile_binds[], str_bind[];   // ".slinky", "settings", "name", "profile_binds", "bind"
 extern "C" unsigned char classfile_hooks_1_while_hooks_are_installed;   // 1 while the class hooks are live
 extern "C" jobject classfile_hooks_global_ref_transformer_class;        // SlinkyHooks13, owned by the installer
-extern "C" int retransform_pending_world_client(void *jvmti);           // retry the WorldClient retransform deferred on Java 9+
+extern "C" int retransform_pending_world_client(JNIEnv *env, void *jvmti);   // retry the WorldClient retransform deferred on Java 9+
 
 // ---- readable engine functions used below ----
 FN(void *, libc_calloc, (unsigned long long n, unsigned long long size));   // calloc
@@ -173,9 +173,9 @@ extern "C" int set_java_hooks(JNIEnv *env, int enable) {
 // WorldClient retransform (Lunar/Badlion transformers can deadlock inside it while our ClassFileLoadHook
 // is active); retry it here, on the game thread, after the installer has finished. The helper is a no-op
 // unless that retransform is still pending.
-extern "C" void slinky_try_pending_class_hooks(void) {
+extern "C" void slinky_try_pending_class_hooks(JNIEnv *env) {
     if (g_jvmti && classfile_hooks_1_while_hooks_are_installed)
-        retransform_pending_world_client(g_jvmti);
+        retransform_pending_world_client(env, g_jvmti);
 }
 
 // ---- the saved global settings: ~/.slinky/settings (written by save_settings) ----

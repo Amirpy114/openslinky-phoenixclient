@@ -7,61 +7,52 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.security.MessageDigest;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Reconstructed from Phoenix 1.8.9 v3.8.5-2652.beta class {@code Cck}.
+ * Reconstructed from Phoenix 1.8.9 class {@code srg}.
  *
- * <p>All string constants were stored base64-encoded + XOR-encrypted (16-byte key,
- * class {@code oSc}) and decoded once in {@code Cck.<clinit>}. They are reproduced
- * here in plain text.</p>
+ * <p>All encrypted constants are decoded by {@code yld.Aqa(String)}: Base64 decode,
+ * then XOR with the 16-byte key from {@code yld.<clinit>} (same key as the old
+ * {@code oSc} class). This reconstruction keeps the decoded plain values.</p>
+ *
+ * <p>Changes from the older Phoenix watchdog: the filename marker, the known-file
+ * SHA-256 table and the "file name"/"known file" reasons are gone. The image check
+ * now also counts occurrences of a content marker ("net/minecraft/") and flags a
+ * module when either at least 2 signatures or at least 20 marker occurrences are
+ * found in the scanned windows.</p>
  */
 public final class WatchdogSignatures {
-    /** {@code Cck.dab} — PE section name field is 8 bytes. */
+    /** {@code srg.W4n}: PE section name field is 8 bytes. */
     public static final int SECTION_NAME_SIZE = 8;
-    /** {@code Cck.grc} — IMAGE_SECTION_HEADER size. */
+    /** {@code srg.xvl}: IMAGE_SECTION_HEADER size. */
     public static final int SECTION_HEADER_SIZE = 40;
-    /** {@code Cck.aAl} — minimum PE header window (DOS + file header). */
+    /** {@code srg.slh}: minimum PE header window. */
     public static final int PE_HEADER_MIN_SIZE = 24;
-    /** {@code Cck.DYb} — how many signatures must match before flagging. */
+    /** {@code srg.nui}: how many signature strings trigger "names". */
     public static final int MIN_SIGNATURE_MATCHES = 2;
-    /** {@code Cck.Dtb} — read buffer / scan window size. */
+    /** {@code srg.c3g}: how many "net/minecraft/" occurrences trigger "names". */
+    public static final int CONTENT_MARKER_THRESHOLD = 20;
+    /** {@code srg.Z4e}: read buffer / scan window size. */
     public static final int SCAN_BUFFER_SIZE = 65536;
-    /** Step between memory scan windows: 64 KiB window minus 4 KiB overlap. */
+    /** Inline constant in {@code srg.SZd(Cjb, Memory, byte[])}: 64 KiB window minus 4 KiB overlap. */
     public static final int SCAN_WINDOW_STEP = 61440;
-    /** {@code UVb.Wmg} — fallback ReadProcessMemory chunk size. */
+    /** Inline constant in {@code bjl.SZd(Cjb, String)}: header probe size. */
+    public static final int PE_PROBE_SIZE = 4096;
+    /** Fallback ReadProcessMemory chunk size from {@code Cjb}. */
     public static final int READ_CHUNK_SIZE = 4096;
 
-    // Cck.f6f
-    private static final String FORBIDDEN_FILE_NAME = "slinky";
-    // Cck.at
+    /** Decoded {@code srg.iLf}: forbidden PE section prefix. */
     private static final String FORBIDDEN_SECTION_PREFIX = ".slinky";
+    /** Decoded {@code srg.UWb}: content marker counted in module images. */
+    private static final String CONTENT_MARKER = "net/minecraft/";
 
-    /**
-     * Obfuscated {@code Cck.y_c} (Map&lt;Long, String&gt;): file size -> SHA-256 hex
-     * of known Slinky binaries. Exact size and hash must both match.
-     */
-    private static final Map<Long, String> KNOWN_FILES = Map.of(
-            46087920L, "cc96a657c49c9aac0da696c3c61cde1b44ec39a0ae08f9a1d2198dc16a13cf81",
-            9497088L,  "5017c1c70874416396a5ade2b29852ea92c9cdb4c3801aa6ae0fa9f123f20934",
-            3486692L,  "907d59a0b473c777b030fc5bd2edb778c90e7c8ca56fbd98fe2c5fd48ac85798",
-            2464256L,  "47d00a4fb5b08701fc895ab62803ecbf68c5486fc41a721b51e13d060691a3c9"
-    );
-
-    /**
-     * Obfuscated {@code Cck.y_c} (List&lt;String&gt;): byte-string fingerprints.
-     * At least {@link #MIN_SIGNATURE_MATCHES} must occur in a module image, a
-     * -javaagent jar, or its manifest-derived entry names to trigger detection.
-     */
+    /** Decoded {@code srg.hJj}: six byte-string fingerprints. */
     private static final List<String> SIGNATURES = List.of(
             "SlinkyHooks13",
             "SlinkyChannelHandler",
@@ -75,53 +66,20 @@ public final class WatchdogSignatures {
         throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
     }
 
-    /** Obfuscated {@code Cck.uMf(File)Z}: lower-cased file name contains "slinky". */
-    public static boolean hasForbiddenFileName(File file) {
-        return file.getName().toLowerCase(Locale.ROOT).contains(FORBIDDEN_FILE_NAME);
-    }
-
-    /** Obfuscated {@code Cck.Hyg(File)Z}: known file size + SHA-256 match. */
-    public static boolean isKnownFile(File file) {
-        String expected = KNOWN_FILES.get(file.length());
-        if (expected == null) {
-            return false;
-        }
-        try {
-            return expected.equals(sha256Hex(file));
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private static String sha256Hex(File file) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        byte[] hash = digest.digest(Files.readAllBytes(file.toPath()));
-        StringBuilder sb = new StringBuilder(hash.length * 2);
-        for (byte b : hash) {
-            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
-            sb.append(Character.forDigit(b & 0xF, 16));
-        }
-        return sb.toString();
-    }
-
-    /**
-     * Obfuscated {@code Cck.uMf(byte[], int)String}: parses the first bytes of a
-     * PE image and returns the name of the first section starting with ".slinky",
-     * or {@code null}.
-     */
+    /** Obfuscated {@code srg.SZd(byte[], int)}: returns the first forbidden PE section name. */
     public static String findForbiddenSection(byte[] image, int length) {
         if (length < PE_HEADER_MIN_SIZE) {
             return null;
         }
         ByteBuffer buf = ByteBuffer.wrap(image, 0, length).order(ByteOrder.LITTLE_ENDIAN);
-        if (buf.getShort(0) != (short) 0x5A4D) { // 23117, "MZ"
+        if (buf.getShort(0) != (short) 0x5A4D) { // "MZ", 23117
             return null;
         }
-        int peOffset = buf.getInt(0x3C);
+        int peOffset = buf.getInt(60);
         if (peOffset < 0 || peOffset > length - PE_HEADER_MIN_SIZE) {
             return null;
         }
-        if (buf.getInt(peOffset) != 0x00004550) { // 17744, "PE\0\0"
+        if (buf.getInt(peOffset) != 0x00004550) { // "PE\0\0", 17744
             return null;
         }
         int numberOfSections = Short.toUnsignedInt(buf.getShort(peOffset + 6));
@@ -142,26 +100,43 @@ public final class WatchdogSignatures {
     }
 
     /**
-     * Obfuscated {@code Cck.uMf(UVb, Memory, byte[])Set}: reads the module image
-     * in 64 KiB windows (4 KiB overlap) and returns the matched fingerprints as
-     * soon as at least two are found.
+     * Obfuscated {@code srg.SZd(Cjb, Memory, byte[])}: scans the module image in
+     * 64 KiB windows (step 61,440 bytes) and accumulates both matched signatures
+     * and occurrences of {@code net/minecraft/}. Returns true as soon as the set
+     * holds at least 2 signatures or the marker count reaches 20.
      */
-    public static Set<String> findImageSignatures(ProcessModule module, Memory nativeBuffer, byte[] buffer) {
+    public static boolean findImageSignatures(ProcessModule module, Memory nativeBuffer, byte[] buffer) {
         Set<String> found = new HashSet<>();
+        int markerCount = 0;
         for (int offset = 0; offset < module.size(); offset += SCAN_WINDOW_STEP) {
             int window = Math.min(SCAN_BUFFER_SIZE, module.size() - offset);
             module.readChunk(offset, window, nativeBuffer, buffer);
-            collectSignatures(buffer, window, found);
-            if (found.size() >= MIN_SIGNATURE_MATCHES) {
-                return found;
+            String text = new String(buffer, 0, window, StandardCharsets.ISO_8859_1);
+            collectSignatures(text, found);
+            markerCount += countContentMarker(text);
+            if (found.size() >= MIN_SIGNATURE_MATCHES || markerCount >= CONTENT_MARKER_THRESHOLD) {
+                return true;
             }
         }
-        return Set.of();
+        return false;
     }
 
-    /** Obfuscated {@code Cck.uMf([BI Set)V}: substring search over ISO-8859-1 bytes. */
-    public static void collectSignatures(byte[] buffer, int length, Set<String> found) {
-        String text = new String(buffer, 0, length, StandardCharsets.ISO_8859_1);
+    /**
+     * Obfuscated {@code srg.Jjg(String)}: non-overlapping count of
+     * {@code net/minecraft/} using {@code indexOf(marker, index + marker.length())}.
+     */
+    public static int countContentMarker(String text) {
+        int count = 0;
+        int index = text.indexOf(CONTENT_MARKER);
+        while (index >= 0) {
+            count++;
+            index = text.indexOf(CONTENT_MARKER, index + CONTENT_MARKER.length());
+        }
+        return count;
+    }
+
+    /** Obfuscated {@code srg.SZd(String, Set)}: adds every signature contained in the text. */
+    public static void collectSignatures(String text, Set<String> found) {
         for (String signature : SIGNATURES) {
             if (text.contains(signature)) {
                 found.add(signature);
@@ -170,8 +145,9 @@ public final class WatchdogSignatures {
     }
 
     /**
-     * Obfuscated {@code Cck.uMf(File)Set}: opens a jar/zip (used for -javaagent
-     * files) and checks every entry name, both as-is ("/") and with '.' separators.
+     * Obfuscated {@code srg.SZd(File)}: opens a jar/zip (an {@code -javaagent:}
+     * file), checks entry names both raw ("/") and with '.' separators, and returns
+     * the matched signatures once at least two are found (otherwise an empty set).
      */
     public static Set<String> scanZip(File file) {
         Set<String> found = new HashSet<>();

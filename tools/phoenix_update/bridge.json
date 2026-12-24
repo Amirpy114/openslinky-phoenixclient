@@ -5,223 +5,223 @@
       "file": "src/engine/gui/classfile_constants.cpp",
       "line": "jclass np = find_class(loader, env, ",
       "kind": "class",
-      "class": "Dua"
+      "class": "Uj"
     },
     {
       "file": "src/engine/gui/classfile_constants.cpp",
       "line": "if (np && (*env)->GetStaticFieldID(env, np, ",
       "kind": "field",
-      "class": "Dua"
+      "class": "Uj"
     },
     {
       "file": "src/engine/jni/jni_packet_and_render_accessors.cpp",
       "line": "size[0] = (*env)->GetFieldID(env, cls, ",
       "kind": "field",
-      "class": "sod"
+      "class": "u7l"
     },
     {
       "file": "src/engine/jni/jni_packet_and_render_accessors.cpp",
       "line": "size[1] = (*env)->GetFieldID(env, cls, ",
       "kind": "field",
-      "class": "sod"
+      "class": "u7l"
     },
     {
       "file": "src/engine/base/java_natives_frame.cpp",
       "line": "swap_buffers = (*env)->GetMethodID(env, cls, ",
       "kind": "method",
-      "class": "sod"
+      "class": "u7l"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass mc = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "Dua"
+      "class": "Uj"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass lb = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "Zdg"
+      "class": "vTb"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass qe = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "PYd"
+      "class": "ANn"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.instance = (*env)->GetStaticFieldID(env, mc, ",
       "kind": "field",
-      "class": "Dua"
+      "class": "Uj"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.mouse    = (*env)->GetFieldID(env, mc, ",
       "kind": "field",
-      "class": "Dua"
+      "class": "Uj"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.window   = (*env)->GetFieldID(env, mc, ",
       "kind": "field",
-      "class": "Dua"
+      "class": "Uj"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.grab     = (*env)->GetMethodID(env, lb, ",
       "kind": "method",
-      "class": "Zdg"
+      "class": "vTb"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.release  = (*env)->GetMethodID(env, lb, ",
       "kind": "method",
-      "class": "Zdg"
+      "class": "vTb"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.grabbed  = (*env)->GetMethodID(env, lb, ",
       "kind": "method",
-      "class": "Zdg"
+      "class": "vTb"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.key_down = (*env)->GetStaticMethodID(env, qe, ",
       "kind": "method",
-      "class": "PYd"
+      "class": "ANn"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.button_down = (*env)->GetStaticMethodID(env, qe, ",
       "kind": "method",
-      "class": "PYd"
+      "class": "ANn"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.cursor_mode = (*env)->GetStaticMethodID(env, qe, ",
       "kind": "method",
-      "class": "PYd"
+      "class": "ANn"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.posx = (*env)->GetFieldID(env, lb, ",
       "kind": "field",
-      "class": "Zdg"
+      "class": "vTb"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.posy = (*env)->GetFieldID(env, lb, ",
       "kind": "field",
-      "class": "Zdg"
+      "class": "vTb"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_input.grabbed_flag = (*env)->GetFieldID(env, lb, ",
       "kind": "field",
-      "class": "Zdg"
+      "class": "vTb"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass ub = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "hgc"
+      "class": "j6a"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass qea = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "PYd$uMf"
+      "class": "ANn$SZd"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass qeb = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "PYd$Hyg"
+      "class": "ANn$x1a"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_bindings.ub_key = (*env)->GetFieldID(env, ub, ",
       "kind": "field",
-      "class": "hgc"
+      "class": "j6a"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_bindings.qea_code = (*env)->GetFieldID(env, qea, ",
       "kind": "field",
-      "class": "PYd$uMf"
+      "class": "ANn$SZd"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_bindings.qea_type = (*env)->GetMethodID(env, qea, ",
       "kind": "method",
-      "class": "PYd$uMf"
+      "class": "ANn$SZd"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_bindings.qeb_key = (*env)->GetStaticFieldID(env, qeb, ",
       "kind": "field",
-      "class": "PYd$Hyg"
+      "class": "ANn$x1a"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_bindings.qeb_scancode = (*env)->GetStaticFieldID(env, qeb, ",
       "kind": "field",
-      "class": "PYd$Hyg"
+      "class": "ANn$x1a"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_bindings.qeb_mouse = (*env)->GetStaticFieldID(env, qeb, ",
       "kind": "field",
-      "class": "PYd$Hyg"
+      "class": "ANn$x1a"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass bb = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "JRl"
+      "class": "JU"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "jclass by = phx_load_class(jvm, ",
       "kind": "class",
-      "class": "iQh"
+      "class": "x3j"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_cps.instance = (*env)->GetStaticMethodID(env, bb, ",
       "kind": "method",
-      "class": "JRl"
+      "class": "JU"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_cps.add      = (*env)->GetMethodID(env, bb, ",
       "kind": "method",
-      "class": "JRl"
+      "class": "JU"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_cps.left     = (*env)->GetMethodID(env, bb, ",
       "kind": "method",
-      "class": "JRl"
+      "class": "JU"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_cps.right    = (*env)->GetMethodID(env, bb, ",
       "kind": "method",
-      "class": "JRl"
+      "class": "JU"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_cps.ctor     = (*env)->GetMethodID(env, by, ",
       "kind": "method",
-      "class": "iQh"
+      "class": "x3j"
     },
     {
       "file": "src/engine/jni/jni_player_accessors.cpp",
       "line": "phx_cps.set      = (*env)->GetMethodID(env, by, ",
       "kind": "method",
-      "class": "iQh"
+      "class": "x3j"
     }
   ]
 }

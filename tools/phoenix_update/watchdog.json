@@ -1,10 +1,12 @@
 {
- "schema": 1,
- "jar_sha256": "e3ba1bf2d1e2667c377e3a8b1ed9d799e4051054ffb63d035228efd9d74e2902",
- "captured_utc": "2026-12-23T04:26:18Z",
+ "schema": 2,
+ "jar_sha256": "ccaa7ab3ad1f34acfc21e8a08a8b1a6508b914caf2a1a384dedc9371451a2dc7",
+ "captured_utc": "2026-12-24T12:03:20Z",
  "rules": {
-  "schema": 1,
-  "filename_marker": "slinky",
+  "schema": 2,
+  "content_marker": "net/minecraft/",
+  "content_threshold": 20,
+  "filename_marker": "",
   "section_prefix": ".slinky",
   "signatures": [
    "SlinkyHooks13",
@@ -15,20 +17,15 @@
    "dev.slinky.inject.Bootstrap"
   ],
   "threshold": 2,
-  "known_files": {
-   "46087920": "cc96a657c49c9aac0da696c3c61cde1b44ec39a0ae08f9a1d2198dc16a13cf81",
-   "9497088": "5017c1c70874416396a5ade2b29852ea92c9cdb4c3801aa6ae0fa9f123f20934",
-   "3486692": "907d59a0b473c777b030fc5bd2edb778c90e7c8ca56fbd98fe2c5fd48ac85798",
-   "2464256": "47d00a4fb5b08701fc895ab62803ecbf68c5486fc41a721b51e13d060691a3c9"
-  },
+  "known_files": {},
   "scan": {
    "buffer_size": 65536,
    "window_step": 61440,
    "pe_probe_size": 4096
   },
   "decoder": {
-   "class": "oSc",
-   "method": "ykg",
+   "class": "yld",
+   "method": "Aqa",
    "key": [
     60,
     154,
@@ -49,24 +46,35 @@
    ]
   },
   "classes": {
-   "signature": "Cck",
-   "scanner": "xif",
-   "scheduler": "DWa",
-   "module": "UVb",
-   "agent": "rWf"
+   "signature": "srg",
+   "scanner": "bjl",
+   "scheduler": "VPh",
+   "module": "Cjb",
+   "monitor": "uCl",
+   "agent": "sec"
   },
   "scheduler": {
    "classes": [
-    "DWa"
+    "VPh"
    ],
-   "period_seconds": 5,
-   "thread": "Phoenix-Worker"
+   "period_seconds": 15,
+   "thread": "Phoenix-Worker",
+   "delays_ms": [
+    [
+     5000,
+     30000
+    ],
+    [
+     15000,
+     60000
+    ]
+   ]
   },
   "halt_classes": [
-   "DWa"
+   "VPh"
   ],
   "agent_classes": [
-   "rWf"
+   "sec"
   ]
  }
 }

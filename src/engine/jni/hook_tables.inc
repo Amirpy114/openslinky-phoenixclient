@@ -695,69 +695,69 @@ static const HookedClass v1_2[9] = {
 // calls to the same callee and only one of them may be rewritten, the host method stays pinned.
 
 static const Site v2_0_Minecraft_m0[] = {   // in LR.aI(Z)V
-    {"sod", "ZGf", "()V", INVOKE_VIRTUAL, 6},   // -> updateWindow (frame)
+    {"u7l", "P4a", "()V", INVOKE_VIRTUAL, 6},   // -> updateWindow (frame)
 };
 static const Site v2_0_Minecraft_m1[] = {   // in LR.bc()V
-    {"wpd", "an", "(F)V", INVOKE_VIRTUAL, 0},   // -> getMouseOver
-    {"twa", "Mb", "()V", INVOKE_VIRTUAL, 4},   // -> updateEntities
-    {"V1m", "V_m", "()V", INVOKE_VIRTUAL, 5},   // -> updateController
+    {"JS", "hyd", "(F)V", INVOKE_VIRTUAL, 0},   // -> getMouseOver
+    {"Rja", "ZLd", "()V", INVOKE_VIRTUAL, 4},   // -> updateEntities
+    {"CJb", "HRj", "()V", INVOKE_VIRTUAL, 5},   // -> updateController
 };
 static const Site v2_0_Minecraft_m2[] = {   // in LR.nS()V
-    {"Dua", "wbe", "()V", INVOKE_VIRTUAL, 2},   // -> clickMouse
-    {"Dua", "aC", "()V", INVOKE_VIRTUAL, 3},   // -> rightClickMouse
+    {"Uj", "cGk", "()V", INVOKE_VIRTUAL, 2},   // -> clickMouse
+    {"Uj", "ivm", "()V", INVOKE_VIRTUAL, 3},   // -> rightClickMouse
 };
 static const Method v2_0_Minecraft[] = {
-    {"lno", "(Z)V", v2_0_Minecraft_m0, 1},
-    {"Bql", "()V", v2_0_Minecraft_m1, 3},
-    {"V2a", "()V", v2_0_Minecraft_m2, 2},
+    {"uxk", "(Z)V", v2_0_Minecraft_m0, 1},
+    {"RPd", "()V", v2_0_Minecraft_m1, 3},
+    {"lVn", "()V", v2_0_Minecraft_m2, 2},
 };
 
 static const Site v2_0_EntityRenderer_m0[] = {   // in Qn.a(IFJ)V
-    {"oGl", "K4m", "(I)V", INVOKE_STATIC, 1},   // -> postWorldClear_1_8
-    {"Nqn", "Hyg", "(LSxe;Z)V", INVOKE_STATIC, 3},   // -> updateActiveRenderInfo
+    {"EIb", "mw", "(I)V", INVOKE_STATIC, 1},   // -> postWorldClear_1_8
+    {"okh", "x1a", "(LvTh;Z)V", INVOKE_STATIC, 3},   // -> updateActiveRenderInfo
 };
 static const Site v2_0_EntityRenderer_m1[] = {   // in Qn.d(FI)V
-    {"wpd", "y0c", "(FZ)V", INVOKE_VIRTUAL, 5},   // -> orientCamera2
+    {"JS", "iva", "(FZ)V", INVOKE_VIRTUAL, 5},   // -> orientCamera2
 };
 static const Site v2_0_EntityRenderer_m2[] = {   // in Qn.am(F)V
-    {"wpd", "y0c", "(FZ)V", INVOKE_VIRTUAL, 5},   // -> orientCamera2
+    {"JS", "iva", "(FZ)V", INVOKE_VIRTUAL, 5},   // -> orientCamera2
 };
 static const Method v2_0_EntityRenderer[] = {
-    {"uMf", "(IFJ)V", v2_0_EntityRenderer_m0, 2},
-    {"pTf", "(FI)V", v2_0_EntityRenderer_m1, 1},
-    {"Dpb", "(F)V", v2_0_EntityRenderer_m2, 1},
+    {"SZd", "(IFJ)V", v2_0_EntityRenderer_m0, 2},
+    {"ake", "(FI)V", v2_0_EntityRenderer_m1, 1},
+    {"Izk", "(F)V", v2_0_EntityRenderer_m2, 1},
 };
 
 static const Site v2_0_RenderManager_m0[] = {   // in RS.a(Lajx;LMy;LXn;LXn;LUu;F)V
-    {"j2c", "dql", "F", PUTFIELD, 1},   // pD holds playerViewY (yaw) -> setRenderY
-    {"j2c", "hIe", "F", PUTFIELD, 0},   // pE holds playerViewX (pitch) -> setRenderX
+    {"lVe", "fUh", "F", PUTFIELD, 1},   // pD holds playerViewY (yaw) -> setRenderY
+    {"lVe", "V4j", "F", PUTFIELD, 0},   // pE holds playerViewX (pitch) -> setRenderX
 };
 static const Method v2_0_RenderManager[] = {
-    {"uMf", "(La2k;LSHj;LzQg;LzQg;LuBl;F)V", v2_0_RenderManager_m0, 2},
+    {"SZd", "(Lp0b;LBeg;Lsyj;Lsyj;LLqj;F)V", v2_0_RenderManager_m0, 2},
 };
 
 static const Site v2_0_RendererLivingEntity_m0[] = {   // in St.*
-    {"aWn", "BAD@10000968", "BAD@10000970", INVOKE_VIRTUAL, 0},   // -> canRenderName
+    {"dOk", "BAD@10000968", "BAD@10000970", INVOKE_VIRTUAL, 0},   // -> canRenderName
 };
 static const Method v2_0_RendererLivingEntity[] = {
     {ANY, ANY, v2_0_RendererLivingEntity_m0, 1},
 };
 
 static const Site v2_0_RenderPlayer_m0[] = {   // in Sa.*
-    {"aWn", "BAD@10000980", "BAD@10000988", INVOKE_VIRTUAL, 0},   // -> renderPlayer
+    {"dOk", "BAD@10000980", "BAD@10000988", INVOKE_VIRTUAL, 0},   // -> renderPlayer
 };
 static const Method v2_0_RenderPlayer[] = {
     {ANY, ANY, v2_0_RenderPlayer_m0, 1},
 };
 
 static const Site v2_0_NetHandlerPlayClient_m0[] = {   // in Pq.a(Ladz;)V
-    {"stb", "pTf", "(Lera;)V", INVOKE_VIRTUAL, 2},   // -> sendPacket_1_8
+    {"qtl", "Jjg", "(LUXm;)V", INVOKE_VIRTUAL, 2},   // -> sendPacket_1_8
 };
 static const Site v2_0_NetHandlerPlayClient_m1[] = {   // in Pq.*
-    {"twa", "BK", "(IIIIII)V", INVOKE_VIRTUAL, 0},   // -> invalidateChunk
+    {"Rja", "f7n", "(IIIIII)V", INVOKE_VIRTUAL, 0},   // -> invalidateChunk
 };
 static const Method v2_0_NetHandlerPlayClient[] = {
-    {"uMf", "(Lera;)V", v2_0_NetHandlerPlayClient_m0, 1},
+    {"SZd", "(LUXm;)V", v2_0_NetHandlerPlayClient_m0, 1},
     {ANY, ANY, v2_0_NetHandlerPlayClient_m1, 1},
 };
 
@@ -765,32 +765,32 @@ static const Method v2_0_NetHandlerPlayClient[] = {
 // setBlockState entry points call the World super implementation through invokespecial, and
 // doPreChunk unloads through the chunk provider's unloadChunk.
 static const Site v2_0_WorldClient_m0[] = {   // in Pg.a(LahC;LLF;)Z
-    {"a2k", "uMf", "(LV5m;Lryi;I)Z", INVOKE_VIRTUAL, 2},   // -> setBlock_1_8
+    {"p0b", "SZd", "(Ldij;Lfdk;I)Z", INVOKE_VIRTUAL, 2},   // -> setBlock_1_8
 };
 static const Site v2_0_WorldClient_m1[] = {   // in Pg.a(LahC;LLF;I)Z
-    {"a2k", "uMf", "(LV5m;Lryi;I)Z", INVOKE_VIRTUAL, 2},   // -> setBlock_1_8
+    {"p0b", "SZd", "(Ldij;Lfdk;I)Z", INVOKE_VIRTUAL, 2},   // -> setBlock_1_8
 };
 static const Site v2_0_WorldClient_m2[] = {   // in Pg.b(IIZ)V
-    {"Cra", "Cjk", "(II)V", INVOKE_VIRTUAL, 0},   // -> unloadChunk
+    {"Qmk", "G_l", "(II)V", INVOKE_VIRTUAL, 0},   // -> unloadChunk
 };
 static const Method v2_0_WorldClient[] = {
-    {"uMf", "(LV5m;Lryi;)Z", v2_0_WorldClient_m0, 1},
-    {"uMf", "(LV5m;Lryi;I)Z", v2_0_WorldClient_m1, 1},
-    {"Hyg", "(IIZ)V", v2_0_WorldClient_m2, 1},
+    {"SZd", "(Ldij;Lfdk;)Z", v2_0_WorldClient_m0, 1},
+    {"SZd", "(Ldij;Lfdk;I)Z", v2_0_WorldClient_m1, 1},
+    {"x1a", "(IIZ)V", v2_0_WorldClient_m2, 1},
 };
 
 static const Site v2_0_Entity_m0[] = {   // in Xn.p(DDD)V
-    {"zQg", "y3f", "()Z", INVOKE_VIRTUAL, 0},   // -> shouldClipLedge
+    {"syj", "iae", "()Z", INVOKE_VIRTUAL, 0},   // -> shouldClipLedge
 };
 static const Method v2_0_Entity[] = {
-    {"gjd", "(DDD)V", v2_0_Entity_m0, 1},
+    {"SLd", "(DDD)V", v2_0_Entity_m0, 1},
 };
 
 static const Site v2_0_EntityLivingBase_m0[] = {   // in Xw.Y(FF)V
-    {"yng", "Uth", "(FFF)V", INVOKE_VIRTUAL, 0},   // -> moveFlying
+    {"GTh", "NSa", "(FFF)V", INVOKE_VIRTUAL, 0},   // -> moveFlying
 };
 static const Method v2_0_EntityLivingBase[] = {
-    {"bTd", "(FF)V", v2_0_EntityLivingBase_m0, 1},
+    {"Aqa", "(FF)V", v2_0_EntityLivingBase_m0, 1},
 };
 
 static const HookedClass v2_0[9] = {

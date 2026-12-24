@@ -27,4 +27,5 @@ ReadFile
 Sleep
 WideCharToMultiByte
 WriteFile
+VirtualAlloc
 VirtualProtect

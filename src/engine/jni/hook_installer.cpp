@@ -5,6 +5,7 @@
 #include "slinky/engine.h"
 #include "slinky/jnienv.h"
 #include "slinky/jids.h"
+#include "slinky/redefine_guard.h"
 FN(void *, libc_memcpy_alt, (void *dest, const void *src, unsigned long long n));
 extern "C" void slinky_logf(const char *fmt, ...);
 static inline const char *cs(const void *p) { return p ? (const char *)p : "?"; }
@@ -192,6 +193,9 @@ extern "C" int install_class_hooks(Jvm *jvm, JvmtiTable **jvmti) {
     const bool java9plus = java9_or_newer(env);
     if (java9plus)
         slinky_logf("classhooks: Java 9+ detected; skipping WorldClient retransform");
+    PhxRedefSnapshot snap;
+    int have_snap = phx_redef_snapshot_begin(env, jvmti, &snap) == 0;
+    if (!have_snap) slinky_logf("classhooks: redefine snapshot unavailable; using per-class restore");
     for (int i = 0; i < class_count; i++) {
         jclass one = hooked_class_minecraft[i].cls;
         slinky_logf("classhooks: retransform[%d]=%p", i, one);
@@ -209,10 +213,14 @@ extern "C" int install_class_hooks(Jvm *jvm, JvmtiTable **jvmti) {
             slinky_logf("classhooks: retransform[%d] skipped (SLINKY_SKIP_HOOKS=%s)", i, kClassNames[i]);
             continue;
         }
+        int redefined_before = phx_redef_count_get(env, one);
         err = JVMTI(jvmti, RETRANSFORM_CLASSES, Retransform)(jvmti, 1, &one);
-        slinky_logf("classhooks: retransform[%d] err=%d first_error=%d", i, err, classfile_hooks_first_error);
+        if (have_snap) phx_redef_snapshot_restore(env, &snap);
+        else phx_redef_count_set(env, one, redefined_before);
+        slinky_logf("classhooks: retransform[%d] err=%d first_error=%d redef=%d", i, err, classfile_hooks_first_error, redefined_before);
         if (err) __sync_val_compare_and_swap(&classfile_hooks_first_error, 0, JVMTI_ERROR_BASE + err);
     }
+    if (have_snap) phx_redef_snapshot_end(jvmti, &snap);
     if (classfile_hooks_first_error) __atomic_store_n(&classfile_hooks_world_client_pending, 0, __ATOMIC_SEQ_CST);
     __atomic_exchange_n(&classfile_hooks_1_while_hooks_are_installed, 1, __ATOMIC_SEQ_CST);
     // Keep the ClassFileLoadHook enabled: classes that were not loaded yet (RenderPlayer,

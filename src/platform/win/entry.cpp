@@ -4,6 +4,7 @@
 #include "slinky/win32.h"
 
 extern "C" void start_unload_thread(HMODULE self);   // protected/input.cpp: unload thread (teardown, then FreeLibraryAndExitThread)
+extern "C" void phx_relocate_marker_strings(void *module);
 #ifdef SLINKY_RELEASE
 extern "C" void slinky_decrypt_rdata(void *module);
 #endif
@@ -18,6 +19,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void *) {
 #ifdef SLINKY_RELEASE
         slinky_decrypt_rdata(self);
 #endif
+        phx_relocate_marker_strings(self);
         DisableThreadLibraryCalls(self);
         CloseHandle(CreateThread(0, 0, start_thread, self, 0, 0));
     }

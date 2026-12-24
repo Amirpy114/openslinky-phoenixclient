@@ -11,12 +11,14 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Reconstructed from Phoenix 1.8.9 v3.8.5-2652.beta record {@code UVb}
- * ({@code path;base;size}). Wraps a loaded module of the current process and
- * exposes a safe ReadProcessMemory helper.
+ * Reconstructed from Phoenix 1.8.9 record {@code Cjb}.
+ *
+ * <p>The record components are {@code path} ({@code J1g}), {@code baseAddress}
+ * ({@code Ohf}) and {@code size} ({@code zRn}); {@code kph} is a static 4096
+ * chunk constant used by the fallback read loop.</p>
  */
 public record ProcessModule(String path, long baseAddress, int size) {
-    /** Obfuscated {@code UVb.SVd()}: enumerate modules of this PID via Toolhelp32. */
+    /** Obfuscated {@code Cjb.Tfm()}: enumerate this process's modules via Toolhelp32. */
     public static List<ProcessModule> currentProcessModules() {
         int pid = Kernel32.INSTANCE.GetCurrentProcessId();
         return Kernel32Util.getModules(pid).stream()
@@ -32,10 +34,9 @@ public record ProcessModule(String path, long baseAddress, int size) {
     }
 
     /**
-     * Obfuscated {@code UVb.uMf(int offset, int length, Memory mem, byte[] out)}:
-     * zero-fills {@code out[0..length)} and reads {@code length} bytes at
-     * {@code baseAddress + offset} into it. If the bulk read fails, retries in
-     * 4 KiB chunks and keeps whatever could be read.
+     * Obfuscated {@code Cjb.SZd(int offset, int length, Memory mem, byte[] out)}:
+     * zero-fills {@code out[0..length)}, reads the requested range, and on failure
+     * retries in 4 KiB chunks keeping whatever could be read.
      */
     public void readChunk(int offset, int length, Memory nativeBuffer, byte[] out) {
         Arrays.fill(out, 0, length, (byte) 0);
@@ -51,7 +52,7 @@ public record ProcessModule(String path, long baseAddress, int size) {
         }
     }
 
-    /** Obfuscated {@code UVb.uMf(int, Memory, int)Z}. */
+    /** Obfuscated {@code Cjb.SZd(int, Memory, int)Z}. */
     private boolean readMemory(int relativeOffset, Memory destination, int length) {
         WinNT.HANDLE process = Kernel32.INSTANCE.GetCurrentProcess();
         Pointer address = new Pointer(baseAddress + relativeOffset);

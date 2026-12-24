@@ -50,26 +50,26 @@ static int phx_input_init(Jvm *jvm) {
     if (phx_input.state) return phx_input.state > 0;
     JNIEnv *env = jvm->env;
     // Phoenix 3.8.5+ re-obfuscation: Minecraft=Dua, mouse handler=Zdg (extends raf), GLFW wrapper=PYd.
-    jclass mc = phx_load_class(jvm, "Dua");
-    jclass lb = phx_load_class(jvm, "Zdg");
-    jclass qe = phx_load_class(jvm, "PYd");
+    jclass mc = phx_load_class(jvm, "Uj");
+    jclass lb = phx_load_class(jvm, "vTb");
+    jclass qe = phx_load_class(jvm, "ANn");
     if (!mc || !lb || !qe) {
         slinky_logf("phxinput: class missing mc=%d lb=%d qe=%d", mc != 0, lb != 0, qe != 0);
         phx_input.state = -1;
         return 0;
     }
-    phx_input.instance = (*env)->GetStaticFieldID(env, mc, "u1m", "LDua;");
-    phx_input.mouse    = (*env)->GetFieldID(env, mc, "uMf", "LZdg;");
-    phx_input.window   = (*env)->GetFieldID(env, mc, "pTf", "Lsod;");
-    phx_input.grab     = (*env)->GetMethodID(env, lb, "Cdg", "()V");
-    phx_input.release  = (*env)->GetMethodID(env, lb, "K9a", "()V");
-    phx_input.grabbed  = (*env)->GetMethodID(env, lb, "jho", "()Z");
-    phx_input.key_down = (*env)->GetStaticMethodID(env, qe, "uMf", "(Lsod;I)Z");
-    phx_input.button_down = (*env)->GetStaticMethodID(env, qe, "Hyg", "(Lsod;I)Z");
-    phx_input.cursor_mode = (*env)->GetStaticMethodID(env, qe, "uMf", "(Lsod;IDD)V");
-    phx_input.posx = (*env)->GetFieldID(env, lb, "Txg", "D");
-    phx_input.posy = (*env)->GetFieldID(env, lb, "Qfb", "D");
-    phx_input.grabbed_flag = (*env)->GetFieldID(env, lb, "Qpe", "Z");
+    phx_input.instance = (*env)->GetStaticFieldID(env, mc, "Lmn", "LUj;");
+    phx_input.mouse    = (*env)->GetFieldID(env, mc, "SZd", "LvTb;");
+    phx_input.window   = (*env)->GetFieldID(env, mc, "Jjg", "Lu7l;");
+    phx_input.grab     = (*env)->GetMethodID(env, lb, "cxj", "()V");
+    phx_input.release  = (*env)->GetMethodID(env, lb, "x2b", "()V");
+    phx_input.grabbed  = (*env)->GetMethodID(env, lb, "H0n", "()Z");
+    phx_input.key_down = (*env)->GetStaticMethodID(env, qe, "SZd", "(Lu7l;I)Z");
+    phx_input.button_down = (*env)->GetStaticMethodID(env, qe, "x1a", "(Lu7l;I)Z");
+    phx_input.cursor_mode = (*env)->GetStaticMethodID(env, qe, "SZd", "(Lu7l;IDD)V");
+    phx_input.posx = (*env)->GetFieldID(env, lb, "GJi", "D");
+    phx_input.posy = (*env)->GetFieldID(env, lb, "MVa", "D");
+    phx_input.grabbed_flag = (*env)->GetFieldID(env, lb, "Ovh", "Z");
     int ok = phx_input.instance && phx_input.mouse && phx_input.window && phx_input.grab &&
              phx_input.release && phx_input.grabbed && phx_input.key_down && phx_input.button_down &&
              phx_input.cursor_mode && phx_input.posx && phx_input.posy && phx_input.grabbed_flag;
@@ -199,17 +199,17 @@ static PhxBindings phx_bindings;
 static int phx_bindings_init(Jvm *jvm) {
     if (phx_bindings.state) return phx_bindings.state > 0;
     JNIEnv *env = jvm->env;
-    jclass ub = phx_load_class(jvm, "hgc");
-    jclass qea = phx_load_class(jvm, "PYd$uMf");
-    jclass qeb = phx_load_class(jvm, "PYd$Hyg");
+    jclass ub = phx_load_class(jvm, "j6a");
+    jclass qea = phx_load_class(jvm, "ANn$SZd");
+    jclass qeb = phx_load_class(jvm, "ANn$x1a");
     int ok = ub && qea && qeb;
     if (ok) {
-        phx_bindings.ub_key = (*env)->GetFieldID(env, ub, "pTf", "LPYd$uMf;");
-        phx_bindings.qea_code = (*env)->GetFieldID(env, qea, "sZk", "I");
-        phx_bindings.qea_type = (*env)->GetMethodID(env, qea, "uMf", "()LPYd$Hyg;");
-        phx_bindings.qeb_key = (*env)->GetStaticFieldID(env, qeb, "Hyg", "LPYd$Hyg;");
-        phx_bindings.qeb_scancode = (*env)->GetStaticFieldID(env, qeb, "wxd", "LPYd$Hyg;");
-        phx_bindings.qeb_mouse = (*env)->GetStaticFieldID(env, qeb, "pTf", "LPYd$Hyg;");
+        phx_bindings.ub_key = (*env)->GetFieldID(env, ub, "Jjg", "LANn$SZd;");
+        phx_bindings.qea_code = (*env)->GetFieldID(env, qea, "lZl", "I");
+        phx_bindings.qea_type = (*env)->GetMethodID(env, qea, "SZd", "()LANn$x1a;");
+        phx_bindings.qeb_key = (*env)->GetStaticFieldID(env, qeb, "x1a", "LANn$x1a;");
+        phx_bindings.qeb_scancode = (*env)->GetStaticFieldID(env, qeb, "T4n", "LANn$x1a;");
+        phx_bindings.qeb_mouse = (*env)->GetStaticFieldID(env, qeb, "Jjg", "LANn$x1a;");
         if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); ok = 0; }
         ok = ok && phx_bindings.ub_key && phx_bindings.qea_code && phx_bindings.qea_type &&
              phx_bindings.qeb_key && phx_bindings.qeb_scancode && phx_bindings.qeb_mouse;
@@ -399,16 +399,16 @@ static PhxCps phx_cps;
 static int phx_cps_init(Jvm *jvm) {
     if (phx_cps.state) return phx_cps.state > 0;
     JNIEnv *env = jvm->env;
-    jclass bb = phx_load_class(jvm, "JRl");
-    jclass by = phx_load_class(jvm, "iQh");
+    jclass bb = phx_load_class(jvm, "JU");
+    jclass by = phx_load_class(jvm, "x3j");
     int ok = bb && by;
     if (ok) {
-        phx_cps.instance = (*env)->GetStaticMethodID(env, bb, "uMf", "()LJRl;");
-        phx_cps.add      = (*env)->GetMethodID(env, bb, "uMf", "(LiQh;)V");
-        phx_cps.left     = (*env)->GetMethodID(env, bb, "Csm", "()I");
-        phx_cps.right    = (*env)->GetMethodID(env, bb, "Txg", "()I");
+        phx_cps.instance = (*env)->GetStaticMethodID(env, bb, "SZd", "()LJU;");
+        phx_cps.add      = (*env)->GetMethodID(env, bb, "SZd", "(Lx3j;)V");
+        phx_cps.left     = (*env)->GetMethodID(env, bb, "MVa", "()I");
+        phx_cps.right    = (*env)->GetMethodID(env, bb, "cne", "()I");
         phx_cps.ctor     = (*env)->GetMethodID(env, by, "<init>", "()V");
-        phx_cps.set      = (*env)->GetMethodID(env, by, "uMf", "(IZ)LiQh;");
+        phx_cps.set      = (*env)->GetMethodID(env, by, "SZd", "(IZ)Lx3j;");
         ok = phx_cps.instance && phx_cps.add && phx_cps.left && phx_cps.right &&
              phx_cps.ctor && phx_cps.set;
     }

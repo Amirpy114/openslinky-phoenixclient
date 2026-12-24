@@ -20,7 +20,15 @@ shipped phx_overlay.dll / sources were built for.  When the jar changed it
      conflict it rolls back and keeps the existing DLL,
   8. deploys it as phx_overlay.dll (or a marker-safe fallback name recorded in
      overlay_name.txt) next to the launcher,
-  9. stores the new jar as the baseline and the new rules in watchdog.json.
+  9. stores the new jar as the baseline and the new rules in watchdog.json,
+ 10. rebuilds the standalone SlinkyPhoenix.exe with the freshly built DLL and
+     the new baseline embedded (or writes SlinkyPhoenix.exe.new beside a
+     running copy, which the app swaps in and relaunches), refreshes the
+     deployed update tools, and refreshes the portable zip when present.
+
+The standalone app itself runs this pipeline automatically before launching
+the game whenever the installed Phoenix client.jar no longer matches the
+baseline embedded in the app executable.
 
 If anything fails the sources are rolled back and the existing DLL stays in
 place, so the game can still be started (with a warning in the update log).
@@ -36,6 +44,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -81,7 +90,16 @@ def default_source_root():
                 v = open(p, 'r', encoding='utf-8').read().strip()
             except Exception:
                 v = ''
-            if v and os.path.isfile(os.path.join(v, 'CMakeLists.txt')):
+            if not v:
+                continue
+            if not os.path.isabs(v):
+                # source_root.txt is written relative to the deploy folder that
+                # holds tools\phoenix_update; resolve it against that folder.
+                base = os.path.dirname(os.path.dirname(p)) \
+                    if os.path.basename(os.path.dirname(p)).lower() == 'tools' \
+                    else os.path.dirname(p)
+                v = os.path.normpath(os.path.join(base, v))
+            if os.path.isfile(os.path.join(v, 'CMakeLists.txt')):
                 return os.path.normpath(v)
     return cand
 
@@ -305,6 +323,176 @@ def deploy_binary(source_root, deploy_dir, log, src_dll=None, include_pdb=True,
     return True
 
 
+def _copy_resilient(src, dst, log, label='copy'):
+    """Copy src to dst via temp+replace; if dst is locked write dst+'.new'."""
+    parent = os.path.dirname(dst)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    try:
+        tmp = dst + '.tmp'
+        shutil.copy2(src, tmp)
+        os.replace(tmp, dst)
+        return True, dst
+    except Exception as e:
+        try:
+            if os.path.isfile(dst + '.tmp'):
+                os.remove(dst + '.tmp')
+        except Exception:
+            pass
+        try:
+            new = dst + '.new'
+            shutil.copy2(src, new)
+            log('%s: %s is locked (%s); wrote %s' % (label, dst, e, new))
+            return True, new
+        except Exception as e2:
+            log('%s: failed to copy %s -> %s: %s' % (label, src, dst, e2))
+            return False, None
+
+
+def _build_app_binary(source_root, log, dll_path, timeout=600):
+    """Rebuild app/SlinkyPhoenix.exe with dll_path and baseline.json embedded."""
+    app_dir = os.path.join(source_root, 'app')
+    cmd_path = os.path.join(app_dir, 'build.cmd')
+    cs_path = os.path.join(app_dir, 'SlinkyPhoenix.cs')
+    if not (os.path.isfile(cmd_path) and os.path.isfile(cs_path)):
+        log('app build skipped: app/build.cmd or app/SlinkyPhoenix.cs missing')
+        return None
+    if not dll_path or not os.path.isfile(dll_path):
+        log('app build skipped: built DLL missing')
+        return None
+    out = os.path.join(app_dir, 'SlinkyPhoenix.build.exe')
+    try:
+        if os.path.isfile(out):
+            os.remove(out)
+    except Exception:
+        pass
+    try:
+        r = subprocess.run(['cmd.exe', '/c', cmd_path, dll_path, out], cwd=app_dir,
+                           capture_output=True, text=True, errors='replace', timeout=timeout)
+    except Exception as e:
+        log('app build failed to start: %s' % e)
+        return None
+    if r.returncode != 0 or not os.path.isfile(out):
+        tail = ((r.stdout or '') + (r.stderr or '')).strip().splitlines()[-20:]
+        log('app build failed (exit %d): %s' % (r.returncode, ' | '.join(tail)))
+        return None
+    log('app built with embedded DLL (%d bytes)' % os.path.getsize(out))
+    return out
+
+
+def rebuild_app(source_root, log, dll_path, deploy_dirs):
+    """Embed the fresh DLL + baseline in SlinkyPhoenix.exe and refresh copies."""
+    built = _build_app_binary(source_root, log, dll_path)
+    if not built:
+        return False
+    targets = []
+
+    def add(p):
+        p = os.path.abspath(p)
+        if p not in targets:
+            targets.append(p)
+
+    add(os.path.join(source_root, 'app', 'SlinkyPhoenix.exe'))
+    rel_target = os.path.join(source_root, 'release', 'SlinkyPhoenix.exe')
+    if os.path.isdir(os.path.dirname(rel_target)):
+        add(rel_target)
+    dist_target = os.path.join(source_root, 'dist', 'SlinkyPhoenix', 'SlinkyPhoenix.exe')
+    if os.path.isdir(os.path.dirname(dist_target)):
+        add(dist_target)
+    for d in deploy_dirs or []:
+        if d:
+            add(os.path.join(d, 'SlinkyPhoenix.exe'))
+    all_ok = True
+    for target in targets:
+        ok, where = _copy_resilient(built, target, log, 'app')
+        if ok:
+            suffix = ' (new pending)' if where != target else ''
+            log('app updated: %s%s' % (target, suffix))
+        all_ok &= ok
+    try:
+        os.remove(built)
+    except Exception:
+        pass
+    return all_ok
+
+
+def refresh_deploy_tools(source_root, deploy_dirs, log):
+    """Keep the update pipeline copy inside each deploy folder in sync."""
+    src = os.path.join(source_root, 'tools', 'phoenix_update')
+    if not os.path.isdir(src):
+        return
+    names = []
+    for fn in sorted(os.listdir(src)):
+        if fn == '__pycache__' or fn.endswith('.pyc'):
+            continue
+        fp = os.path.join(src, fn)
+        if os.path.isfile(fp):
+            names.append(fn)
+    changed = 0
+    for d in deploy_dirs or []:
+        if not d or not os.path.isdir(d):
+            continue
+        dst_dir = os.path.join(d, 'tools', 'phoenix_update')
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+        except Exception as e:
+            log('WARNING: cannot create %s: %s' % (dst_dir, e))
+            continue
+        for fn in names:
+            ok, _ = _copy_resilient(os.path.join(src, fn), os.path.join(dst_dir, fn), log, 'tools')
+            if ok:
+                changed += 1
+        try:
+            # Prefer a path relative to the deploy folder so portable copies do
+            # not embed a user-specific absolute path; fall back to absolute
+            # only when the source tree lives on another drive.
+            try:
+                rel = os.path.relpath(source_root, d)
+                val = rel if not os.path.isabs(rel) else os.path.normpath(source_root)
+            except Exception:
+                val = os.path.normpath(source_root)
+            write_text(os.path.join(d, 'tools', 'source_root.txt'), val + '\n')
+        except Exception as e:
+            log('WARNING: could not write source_root.txt in %s: %s' % (d, e))
+    log('deploy tools refreshed (%d file(s))' % changed)
+
+
+def package_portable(deploy_dirs, log):
+    """Refresh <deploy_dir>-portable.zip (or Desktop/SlinkyPhoenix.zip) after an update."""
+    for d in deploy_dirs or []:
+        if not d:
+            continue
+        d = os.path.abspath(d)
+        if not os.path.isdir(d):
+            continue
+        root_name = os.path.basename(d.rstrip('\\/'))
+        parent = os.path.dirname(d.rstrip('\\/'))
+        if os.path.basename(parent).lower() == 'desktop':
+            target = os.path.join(parent, root_name + '.zip')
+        else:
+            target = os.path.join(parent, root_name + '-portable.zip')
+        skip_ext = ('.pdb', '.pyc', '.tmp', '.new')
+        skip_dir = ('__pycache__',)
+        files = []
+        for dp, dn, fn in os.walk(d):
+            dn[:] = sorted(x for x in dn if x not in skip_dir)
+            for f in sorted(fn):
+                if f.lower().endswith(skip_ext) or f.startswith('.'):
+                    continue
+                full = os.path.join(dp, f)
+                rel = os.path.relpath(full, d).replace('\\', '/')
+                files.append((rel, full))
+        try:
+            tmp = target + '.tmp'
+            with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+                for rel, full in files:
+                    z.write(full, root_name + '/' + rel)
+            os.replace(tmp, target)
+            log('portable zip refreshed: %s (%d files)' % (target, len(files)))
+        except Exception as e:
+            log('WARNING: portable zip failed for %s: %s' % (target, e))
+
+
 def _rel_backup(source_root, update_dir, files, backup_dir):
     for f in files:
         if os.path.isfile(f):
@@ -504,6 +692,21 @@ def run(args, log):
         return 1
 
     # ---- build + deploy ----
+    deploy_dirs = []
+    for d in (args.deploy_dir or []):
+        if d:
+            nd = os.path.normpath(d)
+            if nd not in deploy_dirs:
+                deploy_dirs.append(nd)
+    # Keep the source tree's own install folder in sync as well when it exists,
+    # so an auto-update launched from another copy (Desktop/portable/extracted
+    # zip) never leaves dist\SlinkyPhoenix with stale DLL/app/baseline files.
+    default_dist = os.path.normpath(os.path.join(source_root, 'dist', 'SlinkyPhoenix'))
+    if not deploy_dirs:
+        deploy_dirs.append(default_dist)
+    elif os.path.isdir(default_dist) and default_dist not in deploy_dirs:
+        deploy_dirs.append(default_dist)
+    src_dll = None
     if not args.no_build:
         mode = args.build_mode or 'auto'
         if mode == 'release' and not release_available(source_root):
@@ -539,19 +742,12 @@ def run(args, log):
             _restore_backup(source_root, backup_dir, changed_files)
             return 1
         if not args.no_deploy:
-            deploy_dirs = []
-            for d in (args.deploy_dir or []):
-                if d:
-                    nd = os.path.normpath(d)
-                    if nd not in deploy_dirs:
-                        deploy_dirs.append(nd)
-            if not deploy_dirs:
-                deploy_dirs.append(os.path.normpath(os.path.join(source_root, 'dist', 'SlinkyPhoenix')))
             for deploy_dir in deploy_dirs:
                 if not deploy_binary(source_root, deploy_dir, log, src_dll=src_dll,
                                      include_pdb=not use_release, deploy_name=deploy_name):
                     log('WARNING: binary deploy failed for %s; built DLL is the new build' % deploy_dir)
                     # still refresh the baseline: the source tree matches the new jar
+                    deploy_dirs = [d for d in deploy_dirs if d != deploy_dir]
         log('build mode: %s' % ('protected release' if use_release else 'debug'))
     else:
         log('--no-build set: skipping cmake build/deploy')
@@ -569,6 +765,23 @@ def run(args, log):
     except Exception as e:
         log('WARNING: baseline refresh failed: %s' % e)
         return 1
+
+    # ---- refresh standalone app (embedded new DLL + baseline), tools and zips ----
+    if not args.no_build:
+        if not args.no_app and src_dll:
+            try:
+                if not rebuild_app(source_root, log, src_dll,
+                                   [] if args.no_deploy else deploy_dirs):
+                    log('WARNING: automatic app rebuild/deploy incomplete; existing app kept')
+            except Exception as e:
+                log('WARNING: automatic app rebuild failed: %s' % e)
+        if not args.no_deploy:
+            try:
+                refresh_deploy_tools(source_root, deploy_dirs, log)
+                if not args.no_package:
+                    package_portable(deploy_dirs, log)
+            except Exception as e:
+                log('WARNING: deploy tool sync/package failed: %s' % e)
     log('AUTO-UPDATE DONE')
     return 0
 
@@ -583,6 +796,10 @@ def main():
     ap.add_argument('--force', action='store_true', help='run even if the jar hash matches the baseline')
     ap.add_argument('--no-build', action='store_true')
     ap.add_argument('--no-deploy', action='store_true')
+    ap.add_argument('--no-app', action='store_true',
+                    help='do not rebuild/deploy SlinkyPhoenix.exe after the DLL build')
+    ap.add_argument('--no-package', action='store_true',
+                    help='do not refresh portable zip archives after deploy')
     ap.add_argument('--build-mode', choices=('auto', 'release', 'debug'), default='auto',
                     help='auto = protected build-release when configured, else build/ (default: auto)')
     ap.add_argument('--quiet', action='store_true')

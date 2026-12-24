@@ -116,8 +116,10 @@ reverse engineer.
 
 `tools/phoenix_update/` keeps a compact baseline of the Phoenix-specific class
 closure (`baseline.dat.gz`, keyed by the SHA-256 of `client.jar`). When Phoenix
-ships a new `client.jar`, the launcher (`dist/SlinkyPhoenix/Run-Phoenix-Slinky.ps1`,
-mirrored in the diagnostic scripts) runs `update.py` before start-up:
+ships a new `client.jar`, the standalone app (`SlinkyPhoenix.exe`) checks the
+embedded baseline hash before launching the game and runs `update.py`
+automatically; the PowerShell launcher (`dist/SlinkyPhoenix/Run-Phoenix-Slinky.ps1`,
+mirrored in the diagnostic scripts) does the same before start-up:
 
 1. parse the new jar and match every baseline class, method and field with a
    rename-invariant matcher (no manual pins required),
@@ -140,7 +142,19 @@ mirrored in the diagnostic scripts) runs `update.py` before start-up:
    signature-string scan on the decrypted/plain image. If the filename marker
    would match `phx_overlay.dll`, a marker-safe name is chosen and written to
    `overlay_name.txt`, which the launchers read,
-6. deploy the verified DLL and refresh the baseline and `watchdog.json`.
+6. deploy the verified DLL and refresh the baseline and `watchdog.json`,
+7. rebuild `app/SlinkyPhoenix.exe` with the new DLL and baseline embedded, update
+   the local copies (`app`, `release`, `dist/SlinkyPhoenix`, deploy dirs), refresh
+   the deployed update tools and portable zips. If the running app executable is
+   locked, a `.new` copy is written and the app swaps it in and relaunches on the
+   next start.
+
+This is what keeps the DLL working across daily Phoenix updates without manual
+intervention: a full synthetic re-obfuscation test (5,323 renamed classes plus
+all methods/fields, same obfuscator ordering) remaps with zero wrong class or
+member mappings, and the watchdog guard re-derives every rule set from the new
+jar on each update. The update pipeline is pure Python + the local build
+toolchain; the update log is in `~/.slinky/phoenix_update/update.log`.
 
 If any verification fails (including a watchdog conflict that cannot be fixed
 automatically) the sources are rolled back and the existing deployed DLL is kept,
@@ -173,11 +187,12 @@ backup files (`*.bak*`) are excluded. The same rules are mirrored in `.gitignore
 ### 6. Phoenix watchdog reference
 
 `docs/phoenix_watchdog/` is a readable Java reconstruction of Phoenix's
-anti-injection watchdog (`DWa`, `xif`, `Cck`, `UVb`, `rWf`) with its decoded
-signature tables and a standalone Maven project. It documents the five
-detection channels (file name, known-file hash, PE section prefix, image
-signature strings, `-javaagent` jar) and why the neutral deployment used here
-passes all of them.
+anti-injection watchdog (current schema: `VPh`, `uCl`, `srg`, `bjl`, `Cjb`,
+`sec`, `yld`) with its decoded constants and a standalone Maven project. It
+documents the detection channels (PE section prefix, image signature strings
+plus the `net/minecraft/` content marker, `-javaagent` jar, the
+`classRedefinedCount` monitor and the reflective `Runtime.halt(1)` scheduler)
+and why the deployment used here passes all of them.
 
 ### 7. Standalone single-file app (`app/SlinkyPhoenix.exe`)
 
@@ -189,13 +204,18 @@ cd app
 build.cmd ..\dist\SlinkyPhoenix\phx_overlay.dll
 ```
 
-The build embeds the protected DLL as a managed resource (`PHX_OVERLAY_DLL`),
-so the resulting `SlinkyPhoenix.exe` needs no external DLL. On launch it finds
-a running Phoenix 1.8.9 game or starts one (directly from `resolved.json`, with
-Phoenix Launcher as fallback), waits for the game window, extracts the DLL to
-`%TEMP%\phx_overlay.dll` (or the name in `overlay_name.txt` beside the exe) and
-injects it with `LoadLibraryW`. Its only console output is `injecting....`; no
-log files are written. Rebuild the exe after the DLL changes.
+The build embeds the protected DLL as a managed resource (`PHX_OVERLAY_DLL`)
+and the update baseline (`PHX_BASELINE_JSON`), so the resulting
+`SlinkyPhoenix.exe` needs no external DLL and can detect Phoenix updates
+itself. On launch it checks the installed `client.jar` hash, runs the automatic
+update pipeline when Phoenix changed (rebuilding DLL + itself and relaunching),
+then finds a running Phoenix 1.8.9 game or starts one (directly from
+`resolved.json`, with Phoenix Launcher as fallback), waits for the game window,
+extracts the DLL to `%TEMP%\phx_overlay.dll` (or the name in
+`overlay_name.txt` beside the exe) and injects it with `LoadLibraryW`. Its only
+console output is `injecting....`; the exe itself writes no log files. Rebuild
+the exe after manual DLL changes, or let `update.py` rebuild it automatically
+after an automatic Phoenix update.
 
 ### Running
 

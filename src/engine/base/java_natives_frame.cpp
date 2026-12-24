@@ -10,7 +10,7 @@ FN(void, set_local_player_max_hurt_time, (Jvm *jvm));
 FN(unsigned char, world_is_loaded, (Jvm *jvm));
 FN(void, slinky_gui_init_once, ());               // one-time NanoVG/GUI setup (protected/hooks.cpp)
 FN(void, phx_cps_counts, (void *jvm, int *left, int *right));   // Phoenix CPS HUD counters (bB)
-FN(void, slinky_try_pending_class_hooks, ());     // Java 9+: deferred WorldClient retransform (protected/init.cpp)
+FN(void, slinky_try_pending_class_hooks, (JNIEnv *env));   // Java 9+: deferred WorldClient retransform (protected/init.cpp)
 extern "C" void hook_update_display(JNIEnv *env);            // defined below; also the body of the vanilla updateDisplay hook
 extern "C" void *slinky_phoenix_window;                      // Phoenix frame hook: the window whose swap is being replaced
 // The unload sequence sets java_natives_frame_client_shutting_down_natives_check ("client is shutting down") before slinky_teardown frees every
@@ -259,7 +259,7 @@ extern "C" void hook_update_display(JNIEnv *env) {
     phx_stage("window");
     slinky_gui_init_once();           // updateDisplay runs on the client thread with the GL context current, also in the menu
     phx_stage("initgl");
-    slinky_try_pending_class_hooks();
+    slinky_try_pending_class_hooks(env);
     phx_stage("pending");
     Jvm jvm = {java_natives_world_cached_jni_ids, env};
     void *minecraft = get_minecraft(&jvm);
@@ -393,7 +393,7 @@ extern "C" void hook_window_update(JNIEnv *env, jclass, jobject window) {
     if (!swap_buffers) {
         jclass cls = (*env)->GetObjectClass(env, window);
         if (!cls) return;
-        swap_buffers = (*env)->GetMethodID(env, cls, "ZGf", "()V");
+        swap_buffers = (*env)->GetMethodID(env, cls, "P4a", "()V");
         (*env)->DeleteLocalRef(env, cls);
         if (!swap_buffers) { (*env)->ExceptionClear(env); return; }
     }
