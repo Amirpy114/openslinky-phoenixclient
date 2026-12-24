@@ -2,15 +2,23 @@
 """Durability test: full synthetic re-obfuscation of the Phoenix jar.
 
 Builds an in-memory copy of the installed client.jar with every obfuscated
-class, method and field renamed to fresh random short names (same ordering as
-the real obfuscator), then runs the same remap + translation + verification
-pipeline used by update.py and checks that:
+class, method and field renamed to fresh random short names, then runs the same
+remap + translation + verification pipeline used by update.py (with
+``--shuffle`` also shuffling declaration order like the daily obfuscator) and
+checks that:
 
   * every baseline class maps to its true renamed counterpart,
   * every seed class used by the loader / hook tables / bridge maps correctly,
-  * member maps contain no wrong mappings,
+  * member maps contain no wrong strong mappings and no weak mapping is ever
+    consumed by the loader / hook / bridge translation,
   * translated loader / hooks / bridge verify cleanly against the new jar,
   * watchdog rules are still extracted from the renamed jar.
+
+Run with ``--shuffle`` to also shuffle method/field declaration order like the
+daily obfuscator does.  Truly identical twins (same flags, descriptor, bytecode
+tokens and reflected references) are interchangeable and reported as
+``twin-equivalent``; weak fallback mismatches on unreferenced baseline members
+are reported separately, while any required weak lookup is a hard error.
 
 This guards the "DLL survives daily Phoenix updates" promise: if the matcher
 stops tolerating re-obfuscation, this test fails before a real update does.
@@ -34,7 +42,7 @@ import watchdog_guard as wg  # noqa: E402
 ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 
 
-def build_synthetic(jar, seed=12345):
+def build_synthetic(jar, seed=12345, shuffle=False):
     rng = random.Random(seed)
     used = set(jar.keys())
 
@@ -99,7 +107,7 @@ def build_synthetic(jar, seed=12345):
         nc['name'] = nn
         nc['super'] = t_owner(c.get('super'))
         nc['ifaces'] = [t_owner(x) for x in (c.get('ifaces') or [])]
-        nc['fields'] = [(fm[f[0]] if fm else f[0], td(f[1]), f[2]) for f in c['fields']]
+        nf = [(fm[f[0]] if fm else f[0], td(f[1]), f[2]) for f in c['fields']]
         nm = []
         for m in c['methods']:
             nrefs = []
@@ -112,6 +120,10 @@ def build_synthetic(jar, seed=12345):
                 else:
                     nrefs.append((pos, kind, t_owner(own), name, desc))
             nm.append((mm[m[0]] if mm else m[0], td(m[1]), m[2], m[3], nrefs))
+        if shuffle:
+            rng.shuffle(nf)
+            rng.shuffle(nm)
+        nc['fields'] = nf
         nc['methods'] = nm
         new_jar[nn] = nc
     return new_jar, clsmap, field_old2new, meth_old2new
@@ -125,7 +137,8 @@ def main():
     root = os.path.normpath(os.path.join(HERE, '..', '..'))
     base = remap.load_baseline(os.path.join(HERE, 'baseline.dat.gz'))
     jar = mb.parse_jar_cached(jar_path)
-    new_jar, exp, field_old2new, meth_old2new = build_synthetic(jar)
+    shuffle = '--shuffle' in sys.argv
+    new_jar, exp, field_old2new, meth_old2new = build_synthetic(jar, shuffle=shuffle)
     loader = update.read_text(os.path.join(root, 'src', 'engine', 'gui', 'jni_ids_phoenix.cpp'))
     hooks = update.read_text(os.path.join(root, 'src', 'engine', 'jni', 'hook_tables.inc'))
     sites = mb.load_bridge(HERE)
@@ -163,31 +176,57 @@ def main():
 
     methods, fields, mprobs = remap.build_member_maps(base, new_jar, clsmap, ov)
     bad = 0
+    weak_mismatch = 0
+    twin_mismatch = 0
     bad_sample = []
     for o in base:
         if not remap.is_obf(o) or o not in exp or clsmap.get(o) != exp[o]:
             continue
         oldc = base[o]
+        newc = new_jar[exp[o]]
+        nm_by_key = {(x[0], x[1]): x for x in newc['methods']}
+        nf_by_key = {(x[0], x[1]): x for x in newc['fields']}
         fm, mm = field_old2new[o], meth_old2new[o]
 
         def td(desc):
             return re.sub(r'L([^;]+);', lambda m: 'L' + exp.get(m.group(1), m.group(1)) + ';', desc or '')
 
+        def check_mismatch(kind, oldname, olddesc, got, expected):
+            nonlocal bad, weak_mismatch, twin_mismatch
+            if kind == 'method':
+                gm = nm_by_key.get(got) if got else None
+                em = nm_by_key.get(expected)
+                twin = bool(gm and em and gm[1:] == em[1:])
+                weak = (o, 'method', oldname, olddesc) in remap._WEAK_MEMBERS
+            else:
+                gm = nf_by_key.get(got) if got else None
+                em = nf_by_key.get(expected)
+                twin = bool(gm and em and gm[1:] == em[1:])
+                weak = (o, 'field', oldname, olddesc) in remap._WEAK_MEMBERS
+            if twin:
+                twin_mismatch += 1
+            elif weak:
+                # Unresolvable baseline ambiguity (no baseline callers/votes).
+                # Safe only because required loader/hook/bridge sites reject
+                # weak mappings below.
+                weak_mismatch += 1
+            else:
+                bad += 1
+                if len(bad_sample) < 8:
+                    bad_sample.append((kind[0].upper(), o, oldname + ' ' + olddesc, got, expected))
+
         for m in oldc['methods']:
             got = methods.get(o, {}).get(m[0] + ' ' + m[1])
-            e = (mm[m[0]], td(m[1]))
-            if got != e:
-                bad += 1
-                if len(bad_sample) < 8:
-                    bad_sample.append(('M', o, m[0] + ' ' + m[1], got, e))
+            expected = (mm[m[0]], td(m[1]))
+            if got != expected:
+                check_mismatch('method', m[0], m[1], got, expected)
         for f in oldc['fields']:
             got = fields.get(o, {}).get(f[0] + ' ' + f[1])
-            e = (fm[f[0]], td(f[1]))
-            if got != e:
-                bad += 1
-                if len(bad_sample) < 8:
-                    bad_sample.append(('F', o, f[0] + ' ' + f[1], got, e))
-    print('members: wrong=%d, warnings=%d' % (bad, len(mprobs)))
+            expected = (fm[f[0]], td(f[1]))
+            if got != expected:
+                check_mismatch('field', f[0], f[1], got, expected)
+    print('members (shuffle=%s): wrong=%d, weak-fallback=%d, twin-equivalent=%d, warnings=%d' % (
+        shuffle, bad, weak_mismatch, twin_mismatch, len(mprobs)))
     for b in bad_sample:
         print('  BAD', b)
     ok &= (bad == 0)

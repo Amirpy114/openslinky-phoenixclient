@@ -151,20 +151,25 @@ mirrored in the diagnostic scripts) does the same before start-up:
 
 This is what keeps the DLL working across daily Phoenix updates without manual
 intervention: a full synthetic re-obfuscation test (5,323 renamed classes plus
-all methods/fields, same obfuscator ordering) remaps with zero wrong class or
-member mappings, and the watchdog guard re-derives every rule set from the new
-jar on each update. The update pipeline is pure Python + the local build
-toolchain; the update log is in `~/.slinky/phoenix_update/update.log`.
+all methods/fields, `test_update_remap.py`, also with `--shuffle` for randomized
+declaration order) verifies every class and seed mapping, distinguishes
+semantically identical twins from weak fallback ambiguity, and rejects any
+loader / hook / bridge member that would depend on a weak fallback. The
+watchdog guard re-derives every rule set from the new jar on each update. The
+update pipeline is pure Python + the local build toolchain; the update log is
+in `~/.slinky/phoenix_update/update.log`.
 
-If any verification fails (including a watchdog conflict that cannot be fixed
-automatically) the sources are rolled back and the existing deployed DLL is kept,
-so the game can still start. Logs, backups and failed translation reports live in
-`~/.slinky/phoenix_update/`. Manual use:
+If any verification fails (including an ambiguous required member mapping or a
+watchdog conflict that cannot be fixed automatically) the sources are rolled
+back and the existing deployed DLL is kept, so the game can still start.
+Logs, backups and failed translation reports live in `~/.slinky/phoenix_update/`.
+Manual use:
 
 ```powershell
 python tools/phoenix_update/update.py --check    # exit 10 when client.jar changed
 python tools/phoenix_update/update.py            # remap + rebuild + deploy
 python tools/phoenix_update/update.py --force --no-build --no-deploy   # dry run
+python tools/phoenix_update/test_update_remap.py --shuffle   # shuffle durability test
 python tools/phoenix_update/make_baseline.py     # re-snapshot the current jar
 ```
 

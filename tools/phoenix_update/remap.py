@@ -729,41 +729,134 @@ def match_classes(base, new, overrides=None):
 # member map (methods by declaration order / body tokens, fields by votes)
 # ---------------------------------------------------------------------------
 
+# Members matched only through ambiguity-tolerant fallbacks (identical
+# signatures, fuzzy bodies or declaration order).  Required loader / hook /
+# bridge lookups must never silently depend on these; map_member() exposes
+# the flag when with_evidence=True.
+_WEAK_MEMBERS = set()
+
+
 def build_member_maps(base, new, clsmap, overrides=None):
+    """Map every baseline member to its counterpart in the new jar.
+
+    Robust against full re-obfuscation including shuffled member declaration
+    order.  Bodies are matched by rename-invariant signatures (static flag,
+    normalized descriptor, bytecode tokens and normalized reference skeleton).
+    Ambiguous methods and fields are resolved by call-site/field-reference votes
+    propagated from aligned bodies; declaration order is only a last-resort
+    fallback and is reported in ``problems``.
+    """
+    _WEAK_MEMBERS.clear()
     overrides = overrides or {}
+    inv = {}
+    for o, n in clsmap.items():
+        if n:
+            inv[n] = o
 
-    def tdesc(d):
-        return translate_desc(d, clsmap)
+    def _old_desc_repl(m):
+        c = m.group(1)
+        if c in clsmap:
+            return 'L' + clsmap[c] + ';'
+        if is_obf(c):
+            return 'L?;'
+        return m.group(0)
 
-    def exact_methods(oc, nc, strict=True):
-        nmidx = collections.defaultdict(list)
-        for j, m in enumerate(nc['methods']):
-            nmidx[(bool(m[2] & 8), m[3])].append(j)
-        used = set()
-        pairs = []
-        for i, m in enumerate(oc['methods']):
-            js = [j for j in nmidx.get((bool(m[2] & 8), m[3]), []) if j not in used]
-            if len(js) == 1:
-                used.add(js[0])
-                pairs.append((i, js[0], 1.0))
-            elif len(js) > 1:
-                td = tdesc(m[1])
-                cand = [j for j in js if nc['methods'][j][1] == td]
-                if len(cand) > 1:
-                    nmatch = [j for j in cand if nc['methods'][j][0] == m[0]]
-                    if len(nmatch) == 1:
-                        cand = nmatch
-                if len(cand) == 1:
-                    used.add(cand[0])
-                    pairs.append((i, cand[0], 1.0))
-                elif cand and not strict:
-                    # non-strict alignment (used only for gathering call-site votes):
-                    # identical-body methods fall back to declaration order
-                    used.add(cand[0])
-                    pairs.append((i, cand[0], 1.0))
-                # in strict mode identical-body methods with the same translated descriptor
-                # are left unresolved; call-site votes / declaration order handle them below
-        return pairs
+    def xdesc_old(d):
+        return re.sub(r'L([^;]+);', _old_desc_repl, d or '')
+
+    def _new_desc_repl(m):
+        c = m.group(1)
+        if c in inv or not is_obf(c):
+            return m.group(0)
+        return 'L?;'
+
+    def xdesc_new(d):
+        return re.sub(r'L([^;]+);', _new_desc_repl, d or '')
+
+    def xowner_old(own):
+        if not own:
+            return own
+        if own in clsmap:
+            return clsmap[own]
+        if is_obf(own):
+            return '?'
+        return own
+
+    def xowner_new(own):
+        if not own:
+            return own
+        if own in inv or not is_obf(own):
+            return own
+        return '?'
+
+    def xskel(m, old):
+        out = []
+        for r in m[4]:
+            pos, kind, own, name, desc = r
+            mo = xowner_old(own) if old else xowner_new(own)
+            if kind in ('field', 'method'):
+                md = xdesc_old(desc) if old else xdesc_new(desc)
+            else:
+                md = None
+            # Member names of non-obfuscated (library/JDK) owners are stable
+            # across re-obfuscation and distinguish overrides like
+            # getBytes(...) vs setBytes(...) that share shape and tokens.
+            mn = name if (mo and not is_obf(mo)) else None
+            out.append((pos, kind, mo, md, mn))
+        return tuple(out)
+
+    def mflags(m):
+        # Full method access flags: synchronized / bridge / varargs / native
+        # and friends distinguish methods that otherwise share descriptor,
+        # tokens and references (e.g. synchronized vs plain accessor twins).
+        return m[2] & 0xFFFF
+
+    def fflags(f):
+        return f[2] & 0xFFFF
+
+    def xsig(m, old):
+        st = mflags(m)
+        d = xdesc_old(m[1]) if old else xdesc_new(m[1])
+        return (st, d, m[3], xskel(m, old))
+
+    def xkey(m, old):
+        st = mflags(m)
+        d = xdesc_old(m[1]) if old else xdesc_new(m[1])
+        return (st, d, m[3])
+
+    # canonical declaring owner: a reference naming a subclass is keyed by the
+    # class that actually declares the member
+    old_owner_memo = {}
+    new_owner_memo = {}
+
+    def canon_owner(classes, memo, owner, name, desc, kind):
+        if not owner:
+            return owner
+        k = (owner, name, desc, kind)
+        got = memo.get(k)
+        if got is not None:
+            return got
+        seen = set()
+        stack = [owner]
+        res = owner
+        while stack:
+            c = stack.pop(0)
+            if not c or c in seen:
+                continue
+            seen.add(c)
+            ck = _class_key(classes, c)
+            cc = classes.get(ck) if ck else None
+            if not cc:
+                continue
+            arr = cc['methods'] if kind == 'method' else cc['fields']
+            if any(x[0] == name and x[1] == desc for x in arr):
+                res = cc['name']
+                break
+            for p in [cc.get('super')] + list(cc.get('ifaces') or []):
+                if p:
+                    stack.append(p)
+        memo[k] = res
+        return res
 
     pairs = {}
     for o, n in clsmap.items():
@@ -771,99 +864,322 @@ def build_member_maps(base, new, clsmap, overrides=None):
             continue
         pairs[o] = (base[o], new[n])
 
-    # field reference votes from aligned (token-identical) method bodies
-    fv = collections.defaultdict(collections.Counter)
+    state = {}
     for o, (oc, nc) in pairs.items():
-        for i, j, _ in exact_methods(oc, nc, strict=False):
-            m, x = oc['methods'][i], nc['methods'][j]
-            ar = {r[0]: r for r in m[4]}
-            br = {r[0]: r for r in x[4]}
-            for pos, a in ar.items():
-                b = br.get(pos)
-                if not b or a[1] != b[1] or a[1] != 'field':
-                    continue
-                if a[2] and a[3] and b[2] and b[3]:
-                    fv[(a[2], a[3], a[4])][(b[2], b[3], b[4])] += 1
+        om, nm = oc['methods'], nc['methods']
+        old_sigs = [xsig(m, True) for m in om]
+        new_sigs = [xsig(m, False) for m in nm]
+        old_counts = collections.Counter(old_sigs)
+        new_by_sig = collections.defaultdict(list)
+        for j, sig in enumerate(new_sigs):
+            new_by_sig[sig].append(j)
+        aligned = {}
+        for i, sig in enumerate(old_sigs):
+            cand = new_by_sig.get(sig) or []
+            if len(cand) == 1 and old_counts[sig] == 1:
+                aligned[i] = cand[0]
+        state[o] = {
+            'oc': oc, 'nc': nc, 'om': om, 'nm': nm,
+            'aligned': aligned, 'used': set(aligned.values()),
+        }
 
-    # method call-site votes from aligned (token-identical) method bodies: resolves methods
-    # whose own bodies are identical (return false, trivial getters/setters) but whose
-    # names/order may have changed
     mv = collections.defaultdict(collections.Counter)
-    for o, (oc, nc) in pairs.items():
-        for i, j, _ in exact_methods(oc, nc, strict=False):
-            m, x = oc['methods'][i], nc['methods'][j]
-            ar = {r[0]: r for r in m[4]}
-            br = {r[0]: r for r in x[4]}
-            for pos, a in ar.items():
-                b = br.get(pos)
-                if not b or a[1] != 'method' or b[1] != 'method':
+    fv = collections.defaultdict(collections.Counter)
+    processed = set()
+
+    def add_votes(o, i, j):
+        if (o, i) in processed:
+            return
+        processed.add((o, i))
+        st = state[o]
+        m, x = st['om'][i], st['nm'][j]
+        # An exact body pair should have the same reference positions.  Pair by
+        # position rather than relying on translated names of referenced types,
+        # because many referenced obfuscated classes are outside the baseline.
+        ar = {}
+        for r in m[4]:
+            ar.setdefault(r[0], []).append(r)
+        br = {}
+        for r in x[4]:
+            br.setdefault(r[0], []).append(r)
+        for pos, alist in ar.items():
+            blist = br.get(pos)
+            if not blist or len(alist) != len(blist):
+                continue
+            for a, b in zip(alist, blist):
+                if a[1] != b[1]:
                     continue
-                if a[2] and a[3] and b[2] and b[3]:
-                    mv[(a[2], a[3], a[4])][(b[2], b[3], b[4])] += 1
+                kind = a[1]
+                if kind not in ('field', 'method'):
+                    continue
+                if not (a[2] and a[3] and b[2] and b[3]):
+                    continue
+                old_canon = canon_owner(base, old_owner_memo, a[2], a[3], a[4], kind)
+                new_canon = canon_owner(new, new_owner_memo, b[2], b[3], b[4], kind)
+                if is_obf(old_canon):
+                    if clsmap.get(old_canon) != new_canon:
+                        continue
+                elif old_canon != new_canon:
+                    continue
+                target = (new_canon, b[3], b[4])
+                if kind == 'method':
+                    mv[(old_canon, a[3], a[4])][target] += 1
+                else:
+                    fv[(old_canon, a[3], a[4])][target] += 1
+
+    for o, st in state.items():
+        for i, j in st['aligned'].items():
+            add_votes(o, i, j)
+
+    def align(o, i, j):
+        st = state[o]
+        st['aligned'][i] = j
+        st['used'].add(j)
+        add_votes(o, i, j)
+
+    def resolve_token_exact():
+        """Align methods whose (static, normalized desc, tokens) is unique."""
+        progressed = False
+        for o, st in state.items():
+            om, nm = st['om'], st['nm']
+            idx = collections.defaultdict(list)
+            for j, x in enumerate(nm):
+                if j not in st['used']:
+                    idx[xkey(x, False)].append(j)
+            for i, m in enumerate(om):
+                if i in st['aligned']:
+                    continue
+                cand = idx.get(xkey(m, True))
+                if cand and len(cand) == 1:
+                    j = cand[0]
+                    align(o, i, j)
+                    idx.pop(xkey(m, True), None)
+                    progressed = True
+        return progressed
+
+    def resolve_unchanged_name():
+        progressed = False
+        for o, st in state.items():
+            om, nm = st['om'], st['nm']
+            by_name = collections.defaultdict(list)
+            for j, x in enumerate(nm):
+                if j not in st['used']:
+                    by_name[(x[0], xdesc_new(x[1]))].append(j)
+            for i, m in enumerate(om):
+                if i in st['aligned']:
+                    continue
+                cand = by_name.get((m[0], xdesc_old(m[1])))
+                if cand and len(cand) == 1:
+                    j = cand[0]
+                    align(o, i, j)
+                    by_name[(m[0], xdesc_old(m[1]))] = []
+                    progressed = True
+        return progressed
+
+    def vote_round():
+        """Resolve methods by strict mutual-best call-site votes."""
+        progressed = False
+        for o, st in state.items():
+            om, nm = st['om'], st['nm']
+            nname = st['nc']['name']
+            edges = collections.defaultdict(list)  # new idx -> [(score, old idx)]
+            rows = {}
+            for i, m in enumerate(om):
+                if i in st['aligned']:
+                    continue
+                votes = mv.get((o, m[0], m[1]))
+                if not votes:
+                    continue
+                od = xdesc_old(m[1])
+                sc = []
+                for j, x in enumerate(nm):
+                    if j in st['used']:
+                        continue
+                    if mflags(x) != mflags(m):
+                        continue
+                    if xdesc_new(x[1]) != od:
+                        continue
+                    c = votes.get((nname, x[0], x[1]), 0)
+                    if c > 0:
+                        sc.append((c, j))
+                if not sc:
+                    continue
+                sc.sort(key=lambda t: (-t[0], t[1]))
+                rows[i] = sc
+                for c, j in sc:
+                    edges[j].append((c, i))
+            if not rows:
+                continue
+            # strict best per old method and strict best old method per new
+            best_for_old = {}
+            for i, sc in rows.items():
+                if len(sc) > 1 and sc[1][0] == sc[0][0]:
+                    continue
+                best_for_old[i] = sc[0]
+            claimed = collections.defaultdict(list)
+            for i, (c, j) in best_for_old.items():
+                claimed[j].append((c, i))
+            taken = set()
+            for j, lst in claimed.items():
+                if len(lst) != 1 or j in st['used'] or j in taken:
+                    continue
+                # ensure no other old method has the same top score for j
+                all_scores = sorted((c for c, _ in edges[j]), reverse=True)
+                if len(all_scores) > 1 and all_scores[1] == all_scores[0]:
+                    continue
+                i = lst[0][1]
+                if i in st['aligned']:
+                    continue
+                align(o, i, j)
+                taken.add(j)
+                progressed = True
+        return progressed
+
+    # propagate until fixed point: exact token/name matches expose more bodies,
+    # which cast votes that resolve otherwise identical methods
+    while True:
+        p = False
+        if resolve_token_exact():
+            p = True
+        if resolve_unchanged_name():
+            p = True
+        while vote_round():
+            p = True
+        if not p:
+            break
 
     methods = {}
     fields = {}
     problems = []
     for o, (oc, nc) in pairs.items():
+        st = state[o]
+        om, nm = st['om'], st['nm']
+        aligned = dict(st['aligned'])
+        used = set(st['used'])
         mm = {}
-        om, nm = oc['methods'], nc['methods']
-        ex = exact_methods(oc, nc)
-        done_i = set(i for i, _, _ in ex)
-        done_j = set(j for _, j, _ in ex)
-        for i, j, _ in ex:
+        for i, j in aligned.items():
             m, x = om[i], nm[j]
             mm[m[0] + ' ' + m[1]] = (x[0], x[1])
-        # resolve remaining methods from call-site votes first
-        for i in range(len(om)):
-            if i in done_i:
+
+        def assign(i, j, weak=False):
+            aligned[i] = j
+            used.add(j)
+            m, x = om[i], nm[j]
+            mm[m[0] + ' ' + m[1]] = (x[0], x[1])
+            if weak:
+                _WEAK_MEMBERS.add((o, 'method', m[0], m[1]))
+
+        # Remaining methods: unique normalized descriptor + body tokens
+        for i, m in enumerate(om):
+            if i in aligned:
                 continue
-            m = om[i]
-            votes = mv.get((o, m[0], m[1]))
-            if not votes:
+            od = xdesc_old(m[1])
+            cand = [j for j, x in enumerate(nm) if j not in used
+                    and mflags(x) == mflags(m)
+                    and x[3] == m[3] and xdesc_new(x[1]) == od]
+            if len(cand) == 1:
+                assign(i, cand[0])
+
+        # Unchanged name + normalized descriptor
+        for i, m in enumerate(om):
+            if i in aligned:
                 continue
-            cands = [j for j in range(len(nm)) if j not in done_j
-                     and bool(nm[j][2] & 8) == bool(m[2] & 8)
-                     and shape(nm[j][1]) == shape(m[1])]
-            scored = [(votes.get((nc['name'], nm[j][0], nm[j][1]), 0), j) for j in cands]
-            scored = [(c, j) for c, j in scored if c > 0]
-            if not scored:
+            od = xdesc_old(m[1])
+            cand = [j for j, x in enumerate(nm) if j not in used
+                    and x[0] == m[0] and mflags(x) == mflags(m)
+                    and xdesc_new(x[1]) == od]
+            if len(cand) == 1:
+                assign(i, cand[0])
+
+        # Exact normalized signature groups whose old/new counts agree.
+        # xsig includes static flag, normalized descriptor, bytecode tokens and
+        # reflected-reference skeleton: all members in such a group are genuine
+        # identical twins, so pairing them is semantics-preserving even if the
+        # declaration order changed.  xkey groups (descriptor+tokens only) do
+        # not prove the referenced members match, so they stay weak and any
+        # required loader / hook / bridge lookup using them is rejected later.
+        def pair_groups(old_key, new_key, weak_on_group=True):
+            old_rem = [i for i in range(len(om)) if i not in aligned]
+            new_rem = [j for j in range(len(nm)) if j not in used]
+            if not old_rem or not new_rem:
+                return
+            og = collections.defaultdict(list)
+            ng = collections.defaultdict(list)
+            for i in old_rem:
+                og[old_key(om[i])].append(i)
+            for j in new_rem:
+                ng[new_key(nm[j])].append(j)
+            for k, oi_list in og.items():
+                nj_list = ng.get(k)
+                if not nj_list or len(oi_list) != len(nj_list):
+                    continue
+                for i, j in zip(oi_list, nj_list):
+                    assign(i, j, weak=(weak_on_group and len(oi_list) > 1))
+
+        # First pair exact identical twins: inside an xsig group, methods
+        # whose raw descriptors, bytecode tokens and reflected references are
+        # literally identical are interchangeable (the obfuscator preserves
+        # that multiplicity).  Pairing subgroups of the same size is only safe
+        # when that size identifies a single subgroup on both sides; anything
+        # else stays for the weak fallbacks below.
+        def pair_true_twins():
+            old_rem = [i for i in range(len(om)) if i not in aligned]
+            new_rem = [j for j in range(len(nm)) if j not in used]
+            if not old_rem or not new_rem:
+                return
+            og = collections.defaultdict(list)
+            ng = collections.defaultdict(list)
+            for i in old_rem:
+                og[xsig(om[i], True)].append(i)
+            for j in new_rem:
+                ng[xsig(nm[j], False)].append(j)
+            for k, oi_list in og.items():
+                nj_list = ng.get(k)
+                if not nj_list or len(oi_list) != len(nj_list):
+                    continue
+                def raw_subgroups(idxs, items):
+                    groups = collections.defaultdict(list)
+                    for idx in idxs:
+                        m = items[idx]
+                        raw = (mflags(m), m[1], m[3], tuple(m[4]))
+                        groups[raw].append(idx)
+                    return groups
+                osg = raw_subgroups(oi_list, om)
+                nsg = raw_subgroups(nj_list, nm)
+                osz = collections.Counter(len(v) for v in osg.values())
+                nsz = collections.Counter(len(v) for v in nsg.values())
+                if len(osg) == 1 and len(nsg) == 1:
+                    o_only, n_only = (list(osg.values())[0], list(nsg.values())[0])
+                    for i, j in zip(o_only, n_only):
+                        assign(i, j)
+                    continue
+                for sz, osub in ((len(v), v) for v in osg.values()):
+                    if osz[sz] != 1 or nsz.get(sz) != 1:
+                        continue
+                    nsub = next(v for v in nsg.values() if len(v) == sz)
+                    for i, j in zip(osub, nsub):
+                        assign(i, j)
+
+        pair_true_twins()
+        # Remaining xsig groups (same shape/tokens but different referenced
+        # members) and descriptor+tokens groups are ambiguous; pair them only
+        # as a weak fallback so required sites will reject them.
+        pair_groups(lambda m: xkey(m, True), lambda m: xkey(m, False), weak_on_group=True)
+
+        # Fuzzy body match for methods whose bytecode actually changed.  First
+        # only within the exact normalized descriptor; a shape-only match is
+        # considered afterwards and only when no same-descriptor target exists.
+        for i, m in enumerate(om):
+            if i in aligned:
                 continue
-            scored.sort(reverse=True)
-            top = [j for c, j in scored if c == scored[0][0]]
-            if len(top) > 1:
-                td = tdesc(m[1])
-                t2 = [j for j in top if nm[j][1] == td]
-                if len(t2) == 1:
-                    top = t2
-            if len(top) == 1:
-                j = top[0]
-                mm[m[0] + ' ' + m[1]] = (nm[j][0], nm[j][1])
-                done_i.add(i)
-                done_j.add(j)
-        # remaining methods that share the same static flag and shape are paired in declaration
-        # order (Phoenix's obfuscator keeps method order); anything else gets a fuzzy body match
-        rem_i = [i for i in range(len(om)) if i not in done_i]
-        rem_j = [j for j in range(len(nm)) if j not in done_j]
-        leftover = []
-        if len(rem_i) == len(rem_j):
-            for i, j in zip(rem_i, rem_j):
-                m, x = om[i], nm[j]
-                if bool(m[2] & 8) == bool(x[2] & 8) and shape(m[1]) == shape(x[1]):
-                    mm[m[0] + ' ' + m[1]] = (x[0], x[1])
-                else:
-                    leftover.append(i)
-        else:
-            leftover = rem_i
-        for i in leftover:
-            m = om[i]
+            od = xdesc_old(m[1])
+            mf = mflags(m)
             best = None
             for j, x in enumerate(nm):
-                if j in done_j:
-                    continue
-                if bool(m[2] & 8) != bool(x[2] & 8) or shape(m[1]) != shape(x[1]):
+                if j in used or mflags(x) != mf or xdesc_new(x[1]) != od:
                     continue
                 if not m[3] and not x[3]:
-                    r = 1.0 if tdesc(m[1]) == x[1] else 0.5
+                    r = 1.0
                 elif not m[3] or not x[3]:
                     r = 0.0
                 else:
@@ -871,60 +1187,144 @@ def build_member_maps(base, new, clsmap, overrides=None):
                 if best is None or r > best[0]:
                     best = (r, j)
             if best and best[0] >= 0.7:
-                x = nm[best[1]]
-                fn = (lambda idx: nm[idx][0] == m[0] and nm[idx][1] == tdesc(m[1]))
-                # prefer an unused method with the exact translated name/descriptor if it exists
-                exact_unused = [j for j, y in enumerate(nm) if j not in done_j and y[0] == m[0] and y[1] == tdesc(m[1])]
-                j = exact_unused[0] if exact_unused else best[1]
-                done_j.add(j)
-                x = nm[j]
-                mm[m[0] + ' ' + m[1]] = (x[0], x[1])
-                if best[0] < 0.9 and not exact_unused:
+                j = best[1]
+                assign(i, j, weak=True)
+                if best[0] < 0.9:
+                    x = nm[j]
                     problems.append(('method-fuzzy', o, m[0], m[1], nc['name'], x[0], x[1], round(best[0], 3)))
-            else:
-                cand = [j for j, x in enumerate(nm) if j not in done_j and x[0] == m[0] and x[1] == tdesc(m[1])]
-                if len(cand) >= 1:
-                    x = nm[cand[0]]
-                    done_j.add(cand[0])
-                    mm[m[0] + ' ' + m[1]] = (x[0], x[1])
+
+        for i, m in enumerate(om):
+            if i in aligned:
+                continue
+            od = xdesc_old(m[1])
+            mf = mflags(m)
+            if any(j not in used and mflags(x) == mf and xdesc_new(x[1]) == od
+                   for j, x in enumerate(nm)):
+                continue
+            best = None
+            for j, x in enumerate(nm):
+                if j in used or mflags(x) != mf:
+                    continue
+                if shape(x[1]) != shape(m[1]):
+                    continue
+                if not m[3] and not x[3]:
+                    r = 1.0
+                elif not m[3] or not x[3]:
+                    r = 0.0
                 else:
-                    problems.append(('method-unmapped', o, m[0], m[1]))
+                    r = difflib.SequenceMatcher(None, m[3], x[3], autojunk=False).ratio()
+                if best is None or r > best[0]:
+                    best = (r, j)
+            if best and best[0] >= 0.9:
+                j = best[1]
+                x = nm[j]
+                assign(i, j, weak=True)
+                problems.append(('method-shape', o, m[0], m[1], nc['name'], x[0], x[1], round(best[0], 3)))
+
+        # Last resort: pair leftover methods that share static flag and
+        # normalized descriptor (or at least shape) in declaration order.
+        rem_i = [i for i in range(len(om)) if i not in aligned]
+        for i in rem_i:
+            m = om[i]
+            od = xdesc_old(m[1])
+            mf = mflags(m)
+            cand = [j for j in range(len(nm)) if j not in used
+                    and mflags(nm[j]) == mf and xdesc_new(nm[j][1]) == od]
+            if not cand:
+                cand = [j for j in range(len(nm)) if j not in used
+                        and mflags(nm[j]) == mf and shape(nm[j][1]) == shape(m[1])]
+            if cand:
+                assign(i, cand[0], weak=True)
+
+        for i, m in enumerate(om):
+            if i not in aligned:
+                problems.append(('method-unmapped', o, m[0], m[1]))
+
         methods[o] = mm
 
         ff = {}
         nf = nc['fields']
         usedf = set()
-        for f in oc['fields']:
-            td = tdesc(f[1])
-            fl = f[2] & 0x1F
-            key = (o, f[0], f[1])
-            c = fv.get(key)
-            got = None
-            if c:
-                cand = [(bn, bc) for bn, bc in c.items()
-                        if bn[0] == n_ok(clsmap, o) and any(x[0] == bn[1] and x[1] == bn[2] for x in nf)]
-                if cand:
-                    cand.sort(key=lambda t: -t[1])
-                    (no, nn, nd), cnt = cand[0]
-                    got = (nn, nd, 'vote:%d/%d' % (cnt, sum(c.values())))
-                    usedf.add((nn, nd))
-            if not got:
-                cands = [x for x in nf if x[1] == td and (x[2] & 0x1F) == fl and (x[0], x[1]) not in usedf]
-                if len(cands) == 1:
-                    got = (cands[0][0], cands[0][1], 'unique')
-                    usedf.add((cands[0][0], cands[0][1]))
-                elif len(cands) > 1:
-                    pick = cands[0]
-                    got = (pick[0], pick[1], 'order:%d' % len(cands))
-                    usedf.add((pick[0], pick[1]))
-            if not got:
-                cands = [x for x in nf if shape(x[1]) == shape(td) and (x[2] & 0x1F) == fl and (x[0], x[1]) not in usedf]
-                if len(cands) == 1:
-                    got = (cands[0][0], cands[0][1], 'shape-unique')
-                    usedf.add((cands[0][0], cands[0][1]))
+        nname = nc['name']
+        old_fields = oc['fields']
+        field_got = {}
+        # Fields with call-site votes are resolved before any fallback so that
+        # unvoted fields cannot consume a new field that a voted field needs.
+        voted = []
+        for idx, f in enumerate(old_fields):
+            votes = fv.get((o, f[0], f[1]))
+            if not votes:
+                continue
+            cand = []
+            for (no, nn, nd), cnt in votes.items():
+                if no == nname and any(x[0] == nn and x[1] == nd for x in nf):
+                    cand.append((cnt, nn, nd))
+            if not cand:
+                continue
+            cand.sort(key=lambda t: (-t[0], t[1], t[2]))
+            voted.append((cand[0][0], idx, cand))
+        voted.sort(key=lambda t: (-t[0], t[1]))
+        for topcnt, idx, cand in voted:
+            f = old_fields[idx]
+            # only trust a vote with a strict winner among targets
+            if len(cand) > 1 and cand[1][0] == cand[0][0]:
+                continue
+            cnt, nn, nd = cand[0]
+            if (nn, nd) in usedf:
+                continue
+            if not any(x[0] == nn and x[1] == nd for x in nf):
+                continue
+            usedf.add((nn, nd))
+            field_got[idx] = (nn, nd, 'vote:%d' % cnt)
+        for idx, f in enumerate(old_fields):
+            if idx in field_got:
+                continue
+            td = xdesc_old(f[1])
+            fl = fflags(f)
+            cands = [x for x in nf if xdesc_new(x[1]) == td and fflags(x) == fl
+                     and (x[0], x[1]) not in usedf]
+            if len(cands) == 1:
+                field_got[idx] = (cands[0][0], cands[0][1], 'unique')
+                usedf.add((cands[0][0], cands[0][1]))
+        # A field that kept its name across the update (common when a member
+        # was not renamed) is unambiguous even when several fields share its
+        # descriptor and flags.
+        for idx, f in enumerate(old_fields):
+            if idx in field_got:
+                continue
+            td = xdesc_old(f[1])
+            fl = fflags(f)
+            cands = [x for x in nf if x[0] == f[0] and xdesc_new(x[1]) == td
+                     and fflags(x) == fl and (x[0], x[1]) not in usedf]
+            if len(cands) == 1:
+                field_got[idx] = (cands[0][0], cands[0][1], 'name')
+                usedf.add((cands[0][0], cands[0][1]))
+        for idx, f in enumerate(old_fields):
+            if idx in field_got:
+                continue
+            td = xdesc_old(f[1])
+            fl = fflags(f)
+            cands = [x for x in nf if xdesc_new(x[1]) == td and fflags(x) == fl
+                     and (x[0], x[1]) not in usedf]
+            if cands:
+                pick = cands[0]
+                field_got[idx] = (pick[0], pick[1], 'order:%d' % len(cands))
+                usedf.add((pick[0], pick[1]))
+        for idx, f in enumerate(old_fields):
+            if idx in field_got:
+                continue
+            fl = fflags(f)
+            cands = [x for x in nf if shape(x[1]) == shape(f[1]) and fflags(x) == fl
+                     and (x[0], x[1]) not in usedf]
+            if len(cands) == 1:
+                field_got[idx] = (cands[0][0], cands[0][1], 'shape-unique')
+                usedf.add((cands[0][0], cands[0][1]))
+        for idx, f in enumerate(old_fields):
+            got = field_got.get(idx)
             if got:
                 ff[f[0] + ' ' + f[1]] = (got[0], got[1])
                 if got[2].startswith(('order', 'shape')):
+                    _WEAK_MEMBERS.add((o, 'field', f[0], f[1]))
                     problems.append(('field-weak', o, f[0], f[1], n_ok(clsmap, o), got[0], got[1], got[2]))
             else:
                 problems.append(('field-unmapped', o, f[0], f[1]))
@@ -946,8 +1346,13 @@ def n_ok(clsmap, o):
     return clsmap.get(o)
 
 
-def map_member(base, clsmap, methods, fields, cls, name, desc, kind):
-    """Translate (class, member name, desc) from baseline names to new names."""
+def map_member(base, clsmap, methods, fields, cls, name, desc, kind, with_evidence=False):
+    """Translate (class, member name, desc) from baseline names to new names.
+
+    With ``with_evidence=True`` the return tuple is
+    ``(new_name, new_desc, declaring_old_class, weak)`` where ``weak`` means
+    the baseline member was only mapped by an ambiguity-tolerant fallback.
+    """
     seen = set()
     stack = [cls]
     while stack:
@@ -961,6 +1366,9 @@ def map_member(base, clsmap, methods, fields, cls, name, desc, kind):
             key = name + ' ' + desc
             if key in mp:
                 v = mp[key]
+                if with_evidence:
+                    weak = (key_cls, kind, name, desc) in _WEAK_MEMBERS
+                    return (v[0], v[1], key_cls, weak)
                 return (v[0], v[1], key_cls)
         oc = base.get(key_cls) if key_cls else None
         if oc:
@@ -1060,7 +1468,7 @@ def translate_loader(text, base, clsmap, methods, fields, overrides=None, new_ja
         if not oldcls or not is_obf(oldcls):
             return mm.group(0)
         kind = 'method' if 'Method' in call else 'field'
-        got = map_member(base, clsmap, methods, fields, oldcls, name, desc, kind)
+        got = map_member(base, clsmap, methods, fields, oldcls, name, desc, kind, with_evidence=True)
         if not got:
             # member inherited from an external (JDK / library) superclass, or a member that
             # kept its name/descriptor across the update: keep the original text
@@ -1072,7 +1480,9 @@ def translate_loader(text, base, clsmap, methods, fields, overrides=None, new_ja
                     return mm.group(1) + name + mm.group(5) + nd + mm.group(7)
             unresolved.append(('loader', owner_field, oldcls, call, name, desc))
             return mm.group(0)
-        nn, nd, _ = got
+        nn, nd, _, weak = got
+        if weak:
+            problems.append(('loader-weak-member', owner_field, oldcls, call, name, desc, nn, nd))
         return mm.group(1) + nn + mm.group(5) + nd + mm.group(7)
 
     text3, n_mem = LOOKUP.subn(repl_lookup, text2)
@@ -1098,11 +1508,13 @@ def translate_loader(text, base, clsmap, methods, fields, overrides=None, new_ja
         oldcls = class_for_prefix(prefix)
         if not oldcls or not is_obf(oldcls):
             return mm.group(0)
-        got = map_member(base, clsmap, methods, fields, oldcls, oldname, olddesc, 'method')
+        got = map_member(base, clsmap, methods, fields, oldcls, oldname, olddesc, 'method', with_evidence=True)
         if not got:
             unresolved2.append(('loader-pair', prefix, oldcls, oldname, olddesc))
             return mm.group(0)
-        nn, nd, _ = got
+        nn, nd, _, weak = got
+        if weak:
+            problems.append(('loader-weak-member', prefix, oldcls, oldname, olddesc, nn, nd))
         return 'ids->%sMethodName = (void *)"%s";\n    ids->%sMethodSignature = (void *)"%s";' % (prefix, nn, prefix, nd)
 
     text4, n_pair = STR_PAIR.subn(repl_pair, text3)
@@ -1174,7 +1586,7 @@ def translate_hooks(text, base, jar, clsmap, methods, fields, loader_text):
             nd = translate_desc(desc, clsmap)
             return '{"%s", "%s", "%s", %s, %s}' % (newcls, name, nd, op, idx)
         kind = 'field' if op in ('PUTFIELD', 'GETFIELD', 'PUTSTATIC', 'GETSTATIC') else 'method'
-        got = map_member(base, clsmap, methods, fields, oldcls, name, desc, kind)
+        got = map_member(base, clsmap, methods, fields, oldcls, name, desc, kind, with_evidence=True)
         if not got:
             # fallback: unique method with identical body tokens (matches original translator)
             nc = newcls
@@ -1183,12 +1595,14 @@ def translate_hooks(text, base, jar, clsmap, methods, fields, loader_text):
                     if om[0] == name and om[1] == desc and om[3]:
                         eq = [xm for xm in jar[nc]['methods'] if xm[3] == om[3]]
                         if len(eq) == 1:
-                            got = (eq[0][0], eq[0][1], oldcls)
+                            got = (eq[0][0], eq[0][1], oldcls, True)
                             break
         if not got:
             problems.append(('hook-site-unmapped', owner, name, desc))
             return '{"%s", "%s", "%s", %s, %s}' % (newcls, name, translate_desc(desc, clsmap), op, idx)
-        nn, nd, _ = got
+        nn, nd, _, weak = got
+        if weak:
+            problems.append(('hook-site-weak-member', owner, oldcls, name, desc, nn, nd))
         return '{"%s", "%s", "%s", %s, %s}' % (newcls, nn, nd, op, idx)
 
     block2 = site_re.sub(repl_site, block)
@@ -1207,11 +1621,13 @@ def translate_hooks(text, base, jar, clsmap, methods, fields, loader_text):
             name, desc, table, count = mo.groups()
             if name == 'ANY' or desc == 'ANY':
                 return mo.group(0)
-            got = map_member(base, clsmap, methods, fields, oldcls, name, desc, 'method')
+            got = map_member(base, clsmap, methods, fields, oldcls, name, desc, 'method', with_evidence=True)
             if not got:
                 problems.append(('hook-method-unmapped', cls_name, oldcls, name, desc))
                 return mo.group(0)
-            nn, nd, _ = got
+            nn, nd, _, weak = got
+            if weak:
+                problems.append(('hook-method-weak-member', cls_name, oldcls, name, desc, nn, nd))
             return '{"%s", "%s", %s, %s}' % (nn, nd, table, count)
 
         return re.sub(r'\{"([^"]+)", "([^"]+)", (v2_0_\w+), (\d+)\}', repl, body)
@@ -1309,12 +1725,14 @@ def translate_bridge_files(source_root, bridge_entries, base, clsmap, methods, f
                     continue
                 name, desc = mm.group(2), mm.group(4)
                 kind = 'method' if 'Method' in mm.group(0) else 'field'
-                got = map_member(base, clsmap, methods, fields, oldcls, name, desc, kind)
+                got = map_member(base, clsmap, methods, fields, oldcls, name, desc, kind, with_evidence=True)
                 if not got:
                     problems.append(('bridge-member-unmapped', rel, anchor, oldcls, name, desc))
                     new_entries.append(ne)
                     continue
-                nn, nd, _ = got
+                nn, nd, _, weak = got
+                if weak:
+                    problems.append(('bridge-weak-member', rel, anchor, oldcls, name, desc, nn, nd))
                 newline = line[:mm.start(2)] + nn + line[mm.end(2):mm.start(4)] + nd + line[mm.end(4):]
                 ne['class'] = clsmap.get(oldcls, oldcls)
             lines[li] = newline
