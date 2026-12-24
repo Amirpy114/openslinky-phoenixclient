@@ -21,11 +21,17 @@ if not exist "%BASELINE%" (
   echo baseline.json not found: %BASELINE%
   exit /b 1
 )
+set "WATCHDOG=%HERE%..\tools\phoenix_update\watchdog.json"
+if not exist "%WATCHDOG%" (
+  echo watchdog.json not found: %WATCHDOG%
+  exit /b 1
+)
 "%CSC%" /nologo /target:exe /platform:x64 /optimize+ ^
   /out:"%OUT%" ^
   /r:System.dll /r:System.Core.dll /r:System.Management.dll /r:System.Web.Extensions.dll ^
   /resource:"%DLL%",PHX_OVERLAY_DLL ^
   /resource:"%BASELINE%",PHX_BASELINE_JSON ^
+  /resource:"%WATCHDOG%",PHX_WATCHDOG_JSON ^
   "%HERE%SlinkyPhoenix.cs"
 if errorlevel 1 (
   echo Build failed.

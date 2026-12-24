@@ -2,8 +2,9 @@ SlinkyPhoenix.exe (OpenSlinky standalone app)
 ============================================
 
 SlinkyPhoenix.exe is a single-file launcher/injector for Phoenix 1.8.9. The
-overlay DLL and the Phoenix update baseline (baseline.json) are embedded inside
-the exe as resources, so no external DLL is needed next to it.
+overlay DLL, the Phoenix update baseline (baseline.json) and the current
+watchdog rules (watchdog.json) are embedded inside the exe as resources, so no
+external DLL is needed next to it.
 
 What it does
 ------------
@@ -12,6 +13,7 @@ What it does
    local update pipeline (tools/phoenix_update/update.py):
      - re-extracts the watchdog rules from the new jar,
      - remaps classes/methods/fields and rewrites the loader/hook/bridge sources,
+     - updates the sanitized identifiers / content marker for this build,
      - verifies every lookup and every watchdog channel,
      - rebuilds the protected release DLL and verifies it,
      - rebuilds SlinkyPhoenix.exe with the new DLL and the new baseline embedded,
@@ -23,8 +25,12 @@ What it does
 2. Finds a running Phoenix 1.8.9 game process, or starts Phoenix directly
    from the PhoenixLauncher resolved.json, or falls back to Phoenix Launcher.
 3. Waits for the game window.
-4. Extracts the embedded DLL to %TEMP% (neutral file name, default
-   phx_overlay.dll) and injects it with LoadLibraryW.
+4. Extracts/copies the DLL into a fresh random subdirectory of a marker-safe
+   temp root using a name that contains none of the watchdog's filename markers
+   (default phx_overlay.dll, or the marker-safe name from overlay_name.txt /
+   the embedded watchdog rules) and injects it with LoadLibraryW. The deploy
+   directory is never used as the module path, so the folder name cannot trip
+   a future filename check.
 5. Prints only "injecting...." on the console. No log files are written by the
    exe (the update pipeline keeps its own log in ~/.slinky/phoenix_update/).
 
@@ -54,7 +60,7 @@ Rebuild
   build.cmd [path\to\phx_overlay.dll]
 
 Uses the built-in .NET Framework 4.x csc.exe (no Visual Studio required). The
-build embeds both the DLL and ..\tools\phoenix_update\baseline.json. The default
-DLL path is ..\dist\SlinkyPhoenix\phx_overlay.dll. Rebuild the exe after the DLL
-changes, or let update.py rebuild it automatically after an automatic Phoenix
-update.
+build embeds the DLL, ..\tools\phoenix_update\baseline.json and
+..\tools\phoenix_update\watchdog.json. The default DLL path is
+..\dist\SlinkyPhoenix\phx_overlay.dll. Rebuild the exe after the DLL changes, or
+let update.py rebuild it automatically after an automatic Phoenix update.

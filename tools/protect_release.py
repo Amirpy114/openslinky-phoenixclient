@@ -210,6 +210,10 @@ def main():
     ap.add_argument('--plain', help='write the stripped, unencrypted DLL here')
     ap.add_argument('--zip', help='rebuild this portable zip from --zip-dir')
     ap.add_argument('--zip-dir', default='dist/SlinkyPhoenix')
+    ap.add_argument('--forbid', action='append', default=[],
+                    help='additional watchdog signature string that must not remain plaintext')
+    ap.add_argument('--forbid-marker', action='append', default=[],
+                    help='watchdog content marker that must not remain plaintext in the protected image')
     args = ap.parse_args()
 
     raw = bytearray(open(args.dll, 'rb').read())
@@ -253,6 +257,18 @@ def main():
                b'Piercing', b'Free Look', b'Phoenix', b'phoenix', b'net/minecraft', b'JNI',
                b'Slinky', b'slinky', b'.slinky', b'profiles', b'https://', b'slinky.gg',
                b'GetTempPathW', b'slinky.log']
+    # Dynamically extracted watchdog rules: a changed content marker or new
+    # signature must be hidden by the .rdata encryption exactly like the
+    # built-in strings above, otherwise the packaged image itself would leak.
+    for marker in list(args.forbid_marker or []) + list(args.forbid or []):
+        if not marker:
+            continue
+        try:
+            b = marker.encode('latin-1')
+        except UnicodeEncodeError:
+            b = marker.encode('utf-8')
+        if b and b not in needles:
+            needles.append(b)
     left = []
     for n in needles:
         idx = out.find(n)

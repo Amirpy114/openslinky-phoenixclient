@@ -51,6 +51,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import make_baseline as mb  # noqa: E402
+import polymorph  # noqa: E402
 import remap  # noqa: E402
 import watchdog_guard as wg  # noqa: E402
 
@@ -244,7 +245,7 @@ def build_dll(source_root, log, extra_path=None, timeout=1800, release=False):
     return True, out
 
 
-def protect_release_binary(source_root, log):
+def protect_release_binary(source_root, log, rules=None):
     """Run tools/protect_release.py on the fresh release DLL; return the protected path."""
     script = os.path.join(source_root, 'tools', 'protect_release.py')
     dll = os.path.join(source_root, 'build-release', 'slinky.dll')
@@ -254,9 +255,17 @@ def protect_release_binary(source_root, log):
     if not (os.path.isfile(script) and os.path.isfile(dll) and os.path.isfile(mp)):
         log('protect_release.py / release dll / map missing; cannot package protected build')
         return None
+    cmd = [sys.executable, script, '--dll', dll, '--map', mp, '--out', out,
+           '--plain', plain]
+    if rules:
+        marker = rules.get('content_marker') or ''
+        if marker:
+            cmd += ['--forbid-marker', str(marker)]
+        for sig in rules.get('signatures') or []:
+            if sig:
+                cmd += ['--forbid', str(sig)]
     try:
-        r = subprocess.run([sys.executable, script, '--dll', dll, '--map', mp, '--out', out,
-                            '--plain', plain], cwd=source_root, capture_output=True, text=True,
+        r = subprocess.run(cmd, cwd=source_root, capture_output=True, text=True,
                            errors='replace', timeout=600)
     except Exception as e:
         log('protect_release.py failed to start: %s' % e)
@@ -502,12 +511,18 @@ def _rel_backup(source_root, update_dir, files, backup_dir):
             shutil.copy2(f, dst)
 
 
-def _restore_backup(source_root, backup_dir, files):
+def _restore_backup(source_root, backup_dir, files, remove_missing=None):
     for f in files:
         rel = os.path.relpath(f, source_root)
         src = os.path.join(backup_dir, rel)
         if os.path.isfile(src):
             shutil.copy2(src, f)
+    for f in remove_missing or []:
+        try:
+            if os.path.isfile(f):
+                os.remove(f)
+        except Exception:
+            pass
 
 
 def summarize_problems(probs, limit=40):
@@ -575,6 +590,20 @@ def run(args, log):
     if sanitize_plan:
         log('watchdog sanitize plan: %d signature string(s) to rename: %s' % (
             len(sanitize_plan), ', '.join(sorted(sanitize_plan))))
+    will_build = not args.no_build
+    will_polymorph = will_build and os.path.isfile(rdata)
+    marker_path = wg.marker_header_path(source_root)
+    marker_text = None
+    if will_build:
+        content_marker = wg_rules.get('content_marker') or ''
+        if content_marker:
+            try:
+                if not wg.marker_header_matches(marker_path, content_marker):
+                    marker_text = wg.render_marker_header(content_marker)
+                    log('watchdog marker header: regenerating %s for content marker %r'
+                        % (marker_path, content_marker))
+            except Exception as e:
+                log('WARNING: could not render watchdog marker header: %s' % e)
 
     clsmap, details, cprobs = remap.match_classes(base, new_jar, overrides)
     changed_cls = sum(1 for o, n in clsmap.items() if n and n != o and remap.is_obf(o))
@@ -658,10 +687,17 @@ def run(args, log):
     backup_dir = os.path.join(mb.state_dir(), 'backups', ts)
     changed_files = [loader_path, hooks_path, os.path.join(update_dir, 'bridge.json')] + \
                     [os.path.join(source_root, rel) for rel in bridge_files]
-    if sanitize_plan and os.path.isfile(rdata):
+    if (sanitize_plan or will_polymorph) and os.path.isfile(rdata) and rdata not in changed_files:
         changed_files.append(rdata)
+    if marker_text is not None and marker_path not in changed_files:
+        changed_files.append(marker_path)
     baseline_files = [base_json, base_dat]
+    missing_before = [f for f in changed_files if not os.path.isfile(f)]
     _rel_backup(source_root, update_dir, changed_files + baseline_files, backup_dir)
+
+    def rollback():
+        _restore_backup(source_root, backup_dir, changed_files + baseline_files, missing_before)
+
     try:
         write_text(loader_path, new_loader)
         write_text(hooks_path, new_hooks)
@@ -686,9 +722,15 @@ def run(args, log):
             if r.returncode != 0:
                 raise RuntimeError('sanitize_phoenix_strings failed (exit %d): %s' % (
                     r.returncode, (r.stdout or r.stderr or '').strip()[-1500:]))
+        if marker_text is not None:
+            write_text(marker_path, marker_text)
+        if will_polymorph:
+            tokens = polymorph.randomize_rdata(rdata, wg_rules, log)
+            if not tokens:
+                log('WARNING: polymorph found no sanitized identifier slots in rdata.s')
     except Exception as e:
         log('failed to write translated sources: %s; rolling back' % e)
-        _restore_backup(source_root, backup_dir, changed_files + baseline_files)
+        rollback()
         return 1
 
     # ---- build + deploy ----
@@ -712,20 +754,20 @@ def run(args, log):
         if mode == 'release' and not release_available(source_root):
             log('release build requested but build-release is not configured; cannot build')
             log('rolling back source changes (backup: %s)' % backup_dir)
-            _restore_backup(source_root, backup_dir, changed_files)
+            rollback()
             return 1
         use_release = (mode == 'release') or (mode == 'auto' and release_available(source_root))
         ok, _ = build_dll(source_root, log, extra_path=args.build_path, release=use_release)
         src_dll = os.path.join(source_root, 'build-release' if use_release else 'build', 'slinky.dll')
         if ok and use_release:
-            protected = protect_release_binary(source_root, log)
+            protected = protect_release_binary(source_root, log, rules=wg_rules)
             if protected:
                 src_dll = protected
             else:
                 ok = False
         if not ok:
             log('rolling back source changes (backup: %s)' % backup_dir)
-            _restore_backup(source_root, backup_dir, changed_files)
+            rollback()
             # the baseline was not touched yet, nothing else to restore
             return 1
         deploy_name = wg.safe_deploy_name(wg_rules, 'phx_overlay.dll')
@@ -734,12 +776,14 @@ def run(args, log):
                 wg_rules.get('filename_marker'), deploy_name))
         scan_path = os.path.join(source_root, 'build-release', 'slinky.plain.dll') \
             if use_release else src_dll
-        okv, vprobs = wg.verify_overlay(src_dll, scan_path, wg_rules, deploy_name, log=log)
+        runtime_module = wg.safe_runtime_path(wg_rules, deploy_name)
+        okv, vprobs = wg.verify_overlay(src_dll, scan_path, wg_rules, deploy_name, log=log,
+                                        module_path=runtime_module)
         if not okv:
             log('watchdog verify FAILED: ' + '; '.join(vprobs))
             log('rolling back source changes; existing deployed DLL stays untouched (backup: %s)'
                 % backup_dir)
-            _restore_backup(source_root, backup_dir, changed_files)
+            rollback()
             return 1
         if not args.no_deploy:
             for deploy_dir in deploy_dirs:
@@ -757,8 +801,10 @@ def run(args, log):
         new_loader_text = read_text(loader_path)
         new_hook_text = read_text(hooks_path)
         snap = mb.make_snapshot(new_jar, new_loader_text, new_hook_text, new_sites)
-        label = (old_label or 'unknown') + ' -> auto-remapped ' + \
-                datetime.datetime.now().strftime('%Y-%m-%d')
+        # --force on the same jar must not grow the historical label every run.
+        label = old_label or 'unknown'
+        if digest != old_digest:
+            label += ' -> auto-remapped ' + datetime.datetime.now().strftime('%Y-%m-%d')
         wg.save_rules(update_dir, wg_rules, digest)
         mb.write_baseline(update_dir, snap, jar_path, digest, os.path.getsize(jar_path), label)
         log('baseline updated: %d classes, jar %s' % (len(snap), digest[:12]))

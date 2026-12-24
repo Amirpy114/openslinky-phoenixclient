@@ -63,10 +63,8 @@ def _build_renames(plan):
         nb = new.encode("latin-1", "ignore")
         if not ob or len(ob) != len(nb) or ob == nb:
             continue
-        previous = renames.get(ob)
-        if previous is not None and previous != nb:
-            # keep the first mapping for a given old string
-            continue
+        # The extracted watchdog plan reflects the current client.jar and wins
+        # over the built-in defaults if they disagree for the same old string.
         renames[ob] = nb
 
     asciz = {}

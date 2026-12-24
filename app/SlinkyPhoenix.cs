@@ -24,8 +24,10 @@ internal static class Program
 {
     private const string ResourceName = "PHX_OVERLAY_DLL";
     private const string BaselineResourceName = "PHX_BASELINE_JSON";
+    private const string WatchdogResourceName = "PHX_WATCHDOG_JSON";
     private const string DefaultDllName = "phx_overlay.dll";
     private static string preferExternalDll = null;
+    private static string[] forbiddenPathMarkers = null;
     private const int StartupTimeoutSeconds = 180;
     private const int InjectDelaySeconds = 8;
 
@@ -180,33 +182,188 @@ internal static class Program
 
         if (InjectDelaySeconds > 0) Thread.Sleep(InjectDelaySeconds * 1000);
 
-        string dllName = ReadDeployName();
+        string dllName = MakeSafeDllName(ReadDeployName());
         if (IsModuleLoaded(targetPid, dllName)) return 0;
 
-        bool tempCopy = false;
+        // Always inject a copy from a fresh marker-safe temp directory.  The
+        // deploy folder path itself is never used as the module path (a folder
+        // name may contain a watchdog filename marker, and a future watchdog
+        // can also forbid the deployed DLL name).
         string dllPath = null;
         if (preferExternalDll != null && File.Exists(preferExternalDll))
         {
-            dllPath = preferExternalDll;
+            dllPath = CopyDllToSafeTemp(preferExternalDll, dllName);
         }
         if (dllPath == null)
         {
             dllPath = ExtractEmbeddedDll(dllName);
-            tempCopy = true;
         }
         if (dllPath == null) return 1;
 
-        bool ok = Inject(targetPid, dllPath);
-
-        // The loaded image may stay locked until the game exits; try to clean up.
-        if (tempCopy)
+        bool ok;
+        try
         {
-            try { File.Delete(dllPath); } catch { }
+            ok = Inject(targetPid, dllPath);
+        }
+        finally
+        {
+            // The loaded image may stay locked until the game exits; try to clean up.
+            CleanupTempDll(dllPath);
         }
 
         if (!ok) return 1;
         Thread.Sleep(800);
         return 0;
+    }
+
+    private static string[] GetForbiddenPathMarkers()
+    {
+        if (forbiddenPathMarkers != null) return forbiddenPathMarkers;
+        List<string> list = new List<string>();
+        try
+        {
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(WatchdogResourceName))
+            {
+                if (s != null)
+                {
+                    using (StreamReader r = new StreamReader(s, Encoding.UTF8))
+                    {
+                        JavaScriptSerializer js = new JavaScriptSerializer();
+                        Dictionary<string, object> d = js.DeserializeObject(r.ReadToEnd()) as Dictionary<string, object>;
+                        Dictionary<string, object> rules = GetDict(d, "rules");
+                        if (rules != null)
+                        {
+                            string fm = GetStr(rules, "filename_marker").Trim().ToLowerInvariant();
+                            if (fm.Length > 0 && !list.Contains(fm)) list.Add(fm);
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+        // Historical schema 1 marker; avoid it even if the embedded rules no
+        // longer carry a filename marker.
+        if (!list.Contains("slinky")) list.Add("slinky");
+        forbiddenPathMarkers = list.ToArray();
+        return forbiddenPathMarkers;
+    }
+
+    private static bool PathHasForbiddenMarker(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        string low = path.ToLowerInvariant();
+        foreach (string marker in GetForbiddenPathMarkers())
+        {
+            if (!string.IsNullOrEmpty(marker) && low.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+        return false;
+    }
+
+    private static string Sha256Text(string text)
+    {
+        using (SHA256 sha = SHA256.Create())
+        {
+            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+            StringBuilder sb = new StringBuilder(hash.Length * 2);
+            for (int i = 0; i < hash.Length; i++) sb.Append(hash[i].ToString("x2"));
+            return sb.ToString();
+        }
+    }
+
+    private static string MakeSafeDllName(string preferred)
+    {
+        if (string.IsNullOrEmpty(preferred)) preferred = DefaultDllName;
+        if (!PathHasForbiddenMarker(preferred)) return preferred;
+        string seed = preferred + "|" + string.Join("|", GetForbiddenPathMarkers());
+        for (int salt = 0; salt < 256; salt++)
+        {
+            string cand = "o" + Sha256Text(seed + "|" + salt).Substring(0, 12) + ".dll";
+            if (!PathHasForbiddenMarker(cand)) return cand;
+        }
+        return preferred;
+    }
+
+    private static string RandomToken(int len)
+    {
+        const string alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        byte[] b = new byte[len];
+        using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider()) rng.GetBytes(b);
+        StringBuilder sb = new StringBuilder(len);
+        for (int i = 0; i < len; i++) sb.Append(alphabet[b[i] % alphabet.Length]);
+        return sb.ToString();
+    }
+
+    private static string AllocateSafeTempDllPath(string dllName)
+    {
+        List<string> roots = new List<string>();
+        List<string> seen = new List<string>();
+        try
+        {
+            string tp = Path.GetTempPath();
+            if (!string.IsNullOrEmpty(tp)) roots.Add(tp);
+        }
+        catch { }
+        string v = Env("TEMP"); if (v.Length > 0) roots.Add(v);
+        v = Env("TMP"); if (v.Length > 0) roots.Add(v);
+        v = Env("LOCALAPPDATA"); if (v.Length > 0) roots.Add(Path.Combine(v, "Temp"));
+        v = Env("SystemRoot"); if (v.Length > 0) roots.Add(Path.Combine(v, "Temp"));
+        v = Env("ProgramData"); if (v.Length > 0) roots.Add(v);
+        v = Env("PUBLIC"); if (v.Length > 0) roots.Add(v);
+        foreach (string rawRoot in roots)
+        {
+            string root = null;
+            try { root = Path.GetFullPath(rawRoot); } catch { continue; }
+            if (string.IsNullOrEmpty(root) || seen.Contains(root)) continue;
+            seen.Add(root);
+            if (PathHasForbiddenMarker(root)) continue;
+            for (int attempt = 0; attempt < 64; attempt++)
+            {
+                string sub = "d" + RandomToken(12);
+                string dir = Path.Combine(root, sub);
+                string full = Path.Combine(dir, dllName);
+                if (PathHasForbiddenMarker(full)) continue;
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    return full;
+                }
+                catch { }
+            }
+        }
+        return null;
+    }
+
+    private static void CleanupTempDll(string dllPath)
+    {
+        if (string.IsNullOrEmpty(dllPath)) return;
+        try { File.Delete(dllPath); } catch { }
+        try
+        {
+            string dir = Path.GetDirectoryName(dllPath);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir) &&
+                Directory.GetFileSystemEntries(dir).Length == 0)
+            {
+                Directory.Delete(dir, false);
+            }
+        }
+        catch { }
+    }
+
+    private static string CopyDllToSafeTemp(string sourcePath, string dllName)
+    {
+        string path = AllocateSafeTempDllPath(dllName);
+        if (path == null) return null;
+        try
+        {
+            File.Copy(sourcePath, path, true);
+            return path;
+        }
+        catch
+        {
+            CleanupTempDll(path);
+            return null;
+        }
     }
 
     private static string ReadDeployName()
@@ -233,13 +390,17 @@ internal static class Program
 
     private static string ExtractEmbeddedDll(string dllName)
     {
+        string path = AllocateSafeTempDllPath(dllName);
+        if (path == null) return null;
         try
         {
             using (Stream src = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName))
             {
-                if (src == null) return null;
-                string path = Path.Combine(Path.GetTempPath(), dllName);
-                try { if (File.Exists(path)) File.Delete(path); } catch { }
+                if (src == null)
+                {
+                    CleanupTempDll(path);
+                    return null;
+                }
                 using (FileStream dst = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
                     byte[] buf = new byte[65536];
@@ -251,6 +412,7 @@ internal static class Program
         }
         catch
         {
+            CleanupTempDll(path);
             return null;
         }
     }

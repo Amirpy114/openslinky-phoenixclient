@@ -19,10 +19,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import watchdog_guard as wg  # noqa: E402
+import polymorph  # noqa: E402
 
 PLAIN = os.path.join(ROOT, 'build-release', 'slinky.plain.dll')
 PROT = os.path.join(ROOT, 'dist', 'SlinkyPhoenix', 'phx_overlay.dll')
+RDATA = os.path.join(ROOT, 'src', 'data', 'rdata.s')
 RULES = json.load(open(os.path.join(HERE, 'watchdog.json'), encoding='utf-8'))['rules']
+_slots = polymorph.read_slots(RDATA) if os.path.isfile(RDATA) else {}
+if len(_slots) != 3:
+    _slots = dict(polymorph.DEFAULT_TOKENS)
 
 ok = True
 have_overlay = os.path.isfile(PLAIN) and os.path.isfile(PROT)
@@ -46,15 +51,15 @@ try:
         print('T3 section conflict detected:', (not r), p)
         ok &= (not r and any('PE section' in x for x in p))
 
-        # T4: signature conflict on plain image
-        bad = dict(RULES, signatures=['PhxHookBridge', 'ChannelBridgeHandler', 'phx_packet_hnd'],
+        # T4: signature conflict on plain image (tokens are polymorphic per build)
+        bad = dict(RULES, signatures=[_slots['hooks13'], _slots['channel'], _slots['packet']],
                    threshold=2)
         r, p = wg.verify_overlay(PROT, PLAIN, bad, 'phx_overlay.dll')
         print('T4 signature conflict detected:', (not r), p)
         ok &= (not r and any('signature' in x for x in p))
 
         # T5: below threshold passes
-        good = dict(RULES, signatures=['PhxHookBridge', 'NoSuchSignature'], threshold=2)
+        good = dict(RULES, signatures=[_slots['hooks13'], 'NoSuchSignature'], threshold=2)
         r, p = wg.verify_overlay(PROT, PLAIN, good, 'phx_overlay.dll')
         print('T5 below threshold passes:', r, p)
         ok &= r
@@ -74,9 +79,9 @@ try:
 
         # T7: signature finder mirrors the step/window scan
         found = wg.find_signatures(open(PLAIN, 'rb').read(),
-                                   ['PhxHookBridge', 'ChannelBridgeHandler'], 65536, 61440)
+                                   [_slots['hooks13'], _slots['channel']], 65536, 61440)
         print('T7 find_signatures:', sorted(found))
-        ok &= (sorted(found) == ['ChannelBridgeHandler', 'PhxHookBridge'])
+        ok &= (sorted(found) == sorted([_slots['channel'], _slots['hooks13']]))
     else:
         print('SKIP T1-T7: overlay files not built (%s, %s)' % (PLAIN, PROT))
 
@@ -85,6 +90,37 @@ try:
         n = wg.safe_deploy_name({'filename_marker': marker}, 'phx_overlay.dll')
         print('T8 safe name marker=%r -> %s' % (marker, n))
         ok &= (marker not in n.lower() and n.endswith('.dll'))
+
+    # T8b: dynamic marker header generation/round-trip for a changed watchdog marker
+    alt_marker = 'example/content/marker/'
+    hdr_text = wg.render_marker_header(alt_marker)
+    hdr_path = os.path.join(tmp, 'phx_marker_test.inc')
+    open(hdr_path, 'w', encoding='utf-8', newline='\n').write(hdr_text)
+    print('T8b marker header round-trip:', wg.read_marker_header(hdr_path) == alt_marker.encode(),
+          'plaintext absent:', alt_marker.encode() not in hdr_text.encode())
+    ok &= (wg.read_marker_header(hdr_path) == alt_marker.encode())
+    ok &= (alt_marker.encode() not in hdr_text.encode())
+    disk_hdr = wg.marker_header_path(ROOT)
+    if os.path.isfile(disk_hdr):
+        same = wg.marker_header_matches(disk_hdr, RULES['content_marker'])
+        print('T8c checked-in marker header matches current rules:', same)
+        ok &= same
+
+    # T8d: full runtime path marker is caught unless a marker-safe module path is supplied
+    if have_overlay:
+        bad_dir = os.path.join(tmp, 'SlinkyPhoenix')
+        os.makedirs(bad_dir, exist_ok=True)
+        bad_path = os.path.join(bad_dir, 'phx_overlay.dll')
+        shutil.copy2(PROT, bad_path)
+        sl_rules = dict(RULES, filename_marker='slinky')
+        r, p = wg.verify_overlay(bad_path, PLAIN, sl_rules, 'phx_overlay.dll')
+        print('T8d path marker caught by default:', (not r), p)
+        ok &= (not r and any('runtime module path' in x for x in p))
+        safe_mod = wg.safe_runtime_path(sl_rules, 'phx_overlay.dll')
+        r, p = wg.verify_overlay(bad_path, PLAIN, sl_rules, 'phx_overlay.dll', module_path=safe_mod)
+        print('T8e marker-safe temp module path passes:', r, 'path=', safe_mod,
+              'no marker:', safe_mod is not None and 'slinky' not in safe_mod.lower())
+        ok &= (r and safe_mod is not None and 'slinky' not in safe_mod.lower())
 
     if have_overlay:
         # T9: content-marker relocation on the real overlay leaves fewer than 20 hits
@@ -124,6 +160,16 @@ try:
         r, p = wg.verify_overlay(PROT, good_pe, check_rules, 'phx_overlay.dll')
         print('T10b relocatable .rdata content marker passes:', r, p)
         ok &= r
+        # T10c: a changed content marker is validated through the same generic relocation model
+        alt_payload = (b'[' + alt_marker.encode() + b']' + b'\0') * RULES['content_threshold']
+        alt_pe = os.path.join(tmp, 'alt_marker.dll')
+        open(alt_pe, 'wb').write(mini_pe('.rdata', alt_payload))
+        alt_before, alt_after, alt_cleared = wg.simulate_marker_relocation(open(alt_pe, 'rb').read(), alt_marker)
+        alt_rules = dict(RULES, signatures=[], threshold=1, content_marker=alt_marker)
+        r, p = wg.verify_overlay(PROT, alt_pe, alt_rules, 'phx_overlay.dll')
+        print('T10c changed content marker relocation:', alt_before, '->', alt_after,
+              'cleared', alt_cleared, 'verify:', r)
+        ok &= (alt_before >= RULES['content_threshold'] and alt_after == 0 and r)
 
     # T11/T12: extraction from the current Phoenix jar (schema 2)
     try:
@@ -163,6 +209,26 @@ try:
         pass
     else:
         print('SKIP T11-T12: Phoenix jar not found (%s)' % jar)
+
+    # T13: a dynamic watchdog plan must override the built-in neutral default
+    # when both target the same old signature string.
+    import subprocess
+    san = os.path.join(ROOT, 'tools', 'sanitize_phoenix_strings.py')
+    if os.path.isfile(san):
+        rd = os.path.join(tmp, 'rdata_sanitize_test.s')
+        open(rd, 'w', encoding='utf-8', newline='\n').write(
+            'str_slinkyhooks13:\n.asciz "SlinkyHooks13"\n')
+        plan_path = os.path.join(tmp, 'sanitize_plan.json')
+        with open(plan_path, 'w', encoding='utf-8') as f:
+            json.dump({'renames': {'SlinkyHooks13': 'Qx9mNp2vRt7Lk'}}, f)
+        r = subprocess.run([sys.executable, san, '--plan', plan_path, rd],
+                           capture_output=True, text=True, errors='replace')
+        txt = open(rd, 'r', encoding='utf-8').read()
+        ok13 = (r.returncode == 0 and '"Qx9mNp2vRt7Lk"' in txt
+                and 'PhxHookBridge' not in txt)
+        print('T13 extracted plan overrides built-in default:', ok13,
+              (r.stdout or r.stderr or '').strip())
+        ok &= ok13
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 print('WATCHDOG GUARD UNIT RESULT:', 'PASS' if ok else 'FAIL')
