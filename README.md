@@ -122,11 +122,24 @@ reverse engineer.
 ### 4. Automatic Phoenix updates
 
 `tools/phoenix_update/` keeps a compact baseline of the Phoenix-specific class
-closure (`baseline.dat.gz`, keyed by the SHA-256 of `client.jar`). When Phoenix
-ships a new `client.jar`, the standalone app (`SlinkyPhoenix.exe`) checks the
-embedded baseline hash before launching the game and runs `update.py`
-automatically; the PowerShell launcher (`dist/SlinkyPhoenix/Run-Phoenix-Slinky.ps1`,
-mirrored in the diagnostic scripts) does the same before start-up:
+closure (`baseline.dat.gz`, keyed by the SHA-256 of `client.jar`) and a
+versioned mapping registry (`mappings.json`, keyed by Minecraft version,
+loader, loader version label and exact `client.jar` SHA-256). See
+[`docs/mappings.md`](docs/mappings.md) for the registry schema, detection
+rules and resolver API. At runtime `mappings.py` reads the instance's
+`resolved.json` (Minecraft version) and hashes its `client.jar`, then selects
+one of four clear states: `up_to_date` (0), `update_pending` (10),
+`unsupported` (3, fail gracefully without injecting) or `error` (1). Every
+launch/update writes the latest result to
+`~/.slinky/phoenix_update/mapping_state.json`.
+
+When Phoenix ships a new `client.jar`, the standalone app (`SlinkyPhoenix.exe`)
+detects the installed Minecraft version and embedded mapping set before
+launching the game; a mismatched Minecraft version exits gracefully with code
+`3` without touching the installation, and a changed `client.jar` on a
+supported version runs `update.py` automatically. The PowerShell launcher
+(`dist/SlinkyPhoenix/Run-Phoenix-Slinky.ps1`, mirrored in the diagnostic
+scripts) does the same before start-up:
 
 1. parse the new jar and match every baseline class, method and field with a
    rename-invariant matcher (no manual pins required),
@@ -154,12 +167,14 @@ mirrored in the diagnostic scripts) does the same before start-up:
    content-marker count. If the filename marker would match `phx_overlay.dll`, a
    marker-safe name is chosen and written to `overlay_name.txt`; the launchers
    never load the deployed DLL directly from the deploy directory,
-6. deploy the verified DLL and refresh the baseline and `watchdog.json`,
-7. rebuild `app/SlinkyPhoenix.exe` with the new DLL and baseline embedded, update
-   the local copies (`app`, `release`, `dist/SlinkyPhoenix`, deploy dirs), refresh
-   the deployed update tools and portable zips. If the running app executable is
-   locked, a `.new` copy is written and the app swaps it in and relaunches on the
-   next start.
+6. deploy the verified DLL, refresh baseline metadata (`minecraft_version`,
+   `loader`, `loader_version`, jar hash), `watchdog.json` and `mappings.json`
+   (the previous mapping set stays as inactive metadata),
+7. rebuild `app/SlinkyPhoenix.exe` with the new DLL, baseline and mapping
+   registry embedded, update the local copies (`app`, `release`,
+   `dist/SlinkyPhoenix`, deploy dirs), refresh the deployed update tools and
+   portable zips. If the running app executable is locked, a `.new` copy is
+   written and the app swaps it in and relaunches on the next start.
 
 This is what keeps the DLL working across daily Phoenix updates without manual
 intervention: a full synthetic re-obfuscation test (5,323 renamed classes plus
@@ -171,16 +186,25 @@ watchdog guard re-derives every rule set from the new jar on each update. The
 update pipeline is pure Python + the local build toolchain; the update log is
 in `~/.slinky/phoenix_update/update.log`.
 
-If any verification fails (including an ambiguous required member mapping or a
-watchdog conflict that cannot be fixed automatically) the sources are rolled
-back and the existing deployed DLL is kept, so the game can still start.
-Logs, backups and failed translation reports live in `~/.slinky/phoenix_update/`.
+If anything fails while applying or verifying the update (writing translated
+sources, sanitizing/polymorphing `rdata.s`, writing the marker header, refreshing
+the baseline/watchdog/mapping registry, ambiguous required member mapping,
+release build/protect step or watchdog verification), one `FileTransaction`
+rolls back all of those files byte-for-byte — including the baseline snapshot,
+`watchdog.json` and `mappings.json` — and the existing deployed DLL is kept, so
+the game can still start. `mapping_state.json` records `rolled_back` plus a
+clear reason. Logs, backups and failed translation reports live in
+`~/.slinky/phoenix_update/`.
 Manual use:
 
 ```powershell
-python tools/phoenix_update/update.py --check    # exit 10 when client.jar changed
-python tools/phoenix_update/update.py            # remap + rebuild + deploy
+python tools/phoenix_update/mappings.py --check   # 0 up to date, 10 pending, 3 unsupported, 1 error
+python tools/phoenix_update/mappings.py --detect  # installed MC version + jar hash
+python tools/phoenix_update/mappings.py --sync    # repair mappings.json from baseline.json
+python tools/phoenix_update/update.py --check     # exit 10 when client.jar changed, 3 unsupported
+python tools/phoenix_update/update.py             # remap + rebuild + deploy
 python tools/phoenix_update/update.py --force --no-build --no-deploy   # dry run
+python tools/phoenix_update/test_mappings.py     # registry/detection/rollback tests
 python tools/phoenix_update/test_update_remap.py --shuffle   # shuffle durability test
 python tools/phoenix_update/make_baseline.py     # re-snapshot the current jar
 ```
@@ -222,20 +246,33 @@ build.cmd ..\dist\SlinkyPhoenix\phx_overlay.dll
 ```
 
 The build embeds the protected DLL as a managed resource (`PHX_OVERLAY_DLL`),
-the update baseline (`PHX_BASELINE_JSON`) and the current watchdog rules
-(`PHX_WATCHDOG_JSON`), so the resulting `SlinkyPhoenix.exe` needs no external
-DLL and can detect Phoenix updates itself. On launch it checks the installed
-`client.jar` hash, runs the automatic update pipeline when Phoenix changed
-(rebuilding DLL + itself and relaunching), then finds a running Phoenix 1.8.9
-game or starts one (directly from `resolved.json`, with Phoenix Launcher as
-fallback), waits for the game window, and injects with `LoadLibraryW`. The DLL
-is always extracted or copied into a fresh random subdirectory of a marker-safe
-temp root (using a marker-safe name derived from the embedded watchdog rules or
-`overlay_name.txt`), so neither the deploy folder name nor the deployed file
-name can trip a future watchdog filename marker. Its only console output is
-`injecting....`; the exe itself writes no log files. Rebuild the exe after
-manual DLL changes, or let `update.py` rebuild it automatically after an
-automatic Phoenix update.
+the update baseline (`PHX_BASELINE_JSON`), the current watchdog rules
+(`PHX_WATCHDOG_JSON`) and the versioned mapping registry (`PHX_MAPPINGS_JSON`),
+so the resulting `SlinkyPhoenix.exe` needs no external DLL and can detect
+Phoenix updates itself. On launch it reads the installed instance's
+`resolved.json` and active embedded mapping set: an unsupported Minecraft
+version exits gracefully with code `3` without running the updater, launching
+Java or modifying any file; a supported version with a changed `client.jar`
+runs the automatic update pipeline with its output streamed to the console and
+`app.log` (watchdog rule diffs, remap, build, verify, DLL deploy). On success
+the exe logs the old -> new jar hash and the `overlay DLL changed: <old sha> ->
+<new sha>` line, continues this run with the freshly deployed DLL, and queues
+the rebuilt `SlinkyPhoenix.exe.new` to replace the executable after the
+process exits; an up-to-date version proceeds normally. It then finds a running
+Phoenix 1.8.9 game or starts one (directly from `resolved.json`, with Phoenix
+Launcher as fallback), waits for the game window, and injects with
+`LoadLibraryW`. Process handles and the directly started game process are
+disposed deterministically, and inject/updater waits use named timeouts. The
+DLL is always extracted or copied into a fresh random subdirectory of a
+marker-safe temp root (using a marker-safe name derived from the embedded
+watchdog rules or `overlay_name.txt`), so neither the deploy folder name nor
+the deployed file name can trip a future watchdog filename marker. Console
+output starts with `injecting....` followed by `[SlinkyPhoenix]` status lines
+(version check, update/DLL change, launch, injection result, exit code); the
+same lines are appended to `%USERPROFILE%\.slinky\phoenix_update\app.log` (or
+`SLINKY_STATE_DIR\app.log`). No log file is written beside the exe. Rebuild the
+exe after manual DLL changes, or let `update.py` rebuild it automatically after
+an automatic Phoenix update.
 
 ### Running
 

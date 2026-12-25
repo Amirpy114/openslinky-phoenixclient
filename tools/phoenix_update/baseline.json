@@ -1,9 +1,12 @@
 {
  "schema": 1,
- "jar_sha256": "ccaa7ab3ad1f34acfc21e8a08a8b1a6508b914caf2a1a384dedc9371451a2dc7",
- "jar_size": 30659674,
+ "minecraft_version": "1.8.9",
+ "loader": "phoenix",
+ "loader_version": "",
+ "jar_sha256": "3064285c236b62e39bb82a1405aea73d513d52caf4f48933321345d210b4443b",
+ "jar_size": 30672998,
  "jar_name": "client.jar",
- "captured_utc": "2026-12-24T13:26:57Z",
- "label": "v3.8.5-2652.beta (12/22/2026)",
+ "captured_utc": "2026-12-25T17:12:07Z",
+ "label": "v3.8.5-2652.beta (12/22/2026) -> auto-remapped 2026-12-25",
  "class_count": 1040
 }

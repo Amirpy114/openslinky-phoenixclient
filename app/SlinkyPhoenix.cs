@@ -2,8 +2,14 @@
 // overlay DLL embedded as a resource.  It finds a running Phoenix game (or
 // starts Phoenix directly / through the Phoenix Launcher), waits for the game
 // window, extracts the embedded DLL to %TEMP% and injects it with
-// LoadLibraryW.  The only console output is "injecting...." and it writes no
-// log files.
+// LoadLibraryW.  When Phoenix updated, it runs the local update pipeline,
+// logs the detected version/DLL hash change, injects the freshly built DLL,
+// and queues the rebuilt executable to replace itself after this run exits.
+//
+// Console output starts with "injecting...." followed by [SlinkyPhoenix]
+// status lines (and the streamed [phx-update] pipeline output when an update
+// runs).  The same status lines are appended to
+// %USERPROFILE%\.slinky\phoenix_update\app.log (or SLINKY_STATE_DIR/app.log).
 //
 // Build: build.cmd (uses the Windows built-in .NET Framework csc.exe)
 // Usage: SlinkyPhoenix.exe
@@ -25,11 +31,19 @@ internal static class Program
     private const string ResourceName = "PHX_OVERLAY_DLL";
     private const string BaselineResourceName = "PHX_BASELINE_JSON";
     private const string WatchdogResourceName = "PHX_WATCHDOG_JSON";
+    private const string MappingsResourceName = "PHX_MAPPINGS_JSON";
     private const string DefaultDllName = "phx_overlay.dll";
     private static string preferExternalDll = null;
     private static string[] forbiddenPathMarkers = null;
     private const int StartupTimeoutSeconds = 180;
     private const int InjectDelaySeconds = 8;
+    // Named timeouts used by the launch/inject/update paths.
+    private const int InjectWaitTimeoutMs = 30000;
+    private const int UpdaterTimeoutMs = 1200000;
+    private const int UpdaterKillWaitMs = 5000;
+    // Exit code shared with tools/phoenix_update/mappings.py and update.py
+    // when the installed Minecraft/loader version is not supported.
+    private const int UnsupportedVersionExitCode = 3;
 
     private const uint PROCESS_ACCESS = 0x1F0FFF;
     private const uint MEM_COMMIT_RESERVE = 0x3000;
@@ -105,6 +119,82 @@ internal static class Program
         public bool IsPhoenix;
     }
 
+    private static readonly object LogLock = new object();
+    private static string appLogPath = null;
+    private static bool appLogResolved = false;
+
+    private static string GetAppLogPath()
+    {
+        if (appLogResolved) return appLogPath;
+        appLogResolved = true;
+        try
+        {
+            string dir = Env("SLINKY_STATE_DIR").Trim();
+            if (dir.Length == 0)
+            {
+                string home = Env("USERPROFILE").Trim();
+                if (home.Length == 0) return null;
+                dir = Path.Combine(home, ".slinky\\phoenix_update");
+            }
+            appLogPath = Path.Combine(dir, "app.log");
+        }
+        catch { appLogPath = null; }
+        return appLogPath;
+    }
+
+    private static string AppLogHint()
+    {
+        try
+        {
+            string p = GetAppLogPath();
+            return string.IsNullOrEmpty(p) ? "app.log" : p;
+        }
+        catch { return "app.log"; }
+    }
+
+    private static void AppendAppLog(string line)
+    {
+        try
+        {
+            string p = GetAppLogPath();
+            if (string.IsNullOrEmpty(p)) return;
+            string dir = Path.GetDirectoryName(p);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            File.AppendAllText(p, line + Environment.NewLine, new UTF8Encoding(false));
+        }
+        catch { }
+    }
+
+    private static void Log(string message)
+    {
+        if (message == null) message = "";
+        lock (LogLock)
+        {
+            try
+            {
+                Console.WriteLine("[SlinkyPhoenix] " + message);
+                Console.Out.Flush();
+            }
+            catch { }
+            AppendAppLog("[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + message);
+        }
+    }
+
+    private static void LogUpdaterLine(string line)
+    {
+        if (line == null) line = "";
+        lock (LogLock)
+        {
+            try
+            {
+                Console.WriteLine(line);
+                Console.Out.Flush();
+            }
+            catch { }
+            AppendAppLog("[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] [updater] " + line);
+        }
+    }
+
     private static int Main(string[] args)
     {
         bool postUpdate = false;
@@ -115,23 +205,21 @@ internal static class Program
                 if (string.Equals(a, "--post-update", StringComparison.OrdinalIgnoreCase)) postUpdate = true;
             }
         }
-        if (!postUpdate)
-        {
-            try
-            {
-                Console.WriteLine("injecting....");
-                Console.Out.Flush();
-            }
-            catch { }
-        }
+        try { Console.WriteLine("injecting...."); Console.Out.Flush(); } catch { }
 
         try
         {
-            if (TryAutoUpdate()) return 0;
-            return Run();
+            Log(postUpdate ? "starting (continuing after automatic update)" : "starting");
+            bool unsupported = false;
+            if (TryAutoUpdate(out unsupported)) return 0;
+            if (unsupported) return UnsupportedVersionExitCode;
+            int rc = Run();
+            Log("finished (exit " + rc + "); log: " + AppLogHint());
+            return rc;
         }
-        catch
+        catch (Exception e)
         {
+            Log("ERROR: unexpected failure: " + e.Message);
             return 1;
         }
     }
@@ -140,26 +228,39 @@ internal static class Program
     {
         int targetPid = 0;
         Process ownGame = null;
-
+        try
+        {
         ProcInfo running = FindPhoenixProcess(null);
         if (running != null)
         {
             targetPid = running.Pid;
-            if (!WaitForWindow(targetPid, StartupTimeoutSeconds)) return 1;
+            Log("found running Phoenix process: PID " + targetPid +
+                (string.IsNullOrEmpty(running.WindowTitle) ? "" : " ('" + running.WindowTitle + "')"));
+            if (!WaitForWindow(targetPid, StartupTimeoutSeconds))
+            {
+                Log("ERROR: game window did not appear within " + StartupTimeoutSeconds + "s (PID " + targetPid + ")");
+                return 1;
+            }
+            Log("game window ready (PID " + targetPid + ")");
         }
         else
         {
             // 1) try direct launch from resolved.json (same as the PowerShell loader)
+            Log("no running Phoenix process; launching Phoenix directly ...");
             ownGame = StartPhoenixDirect();
             if (ownGame != null)
             {
+                Log("Phoenix started directly (PID " + ownGame.Id + "); waiting for game window ...");
                 if (WaitForOwnWindow(ownGame, StartupTimeoutSeconds))
                 {
                     targetPid = ownGame.Id;
+                    Log("game window ready (PID " + targetPid + ")");
                 }
                 else
                 {
+                    Log("WARNING: directly started game did not show a window; stopping it and trying Phoenix Launcher");
                     try { if (!ownGame.HasExited) ownGame.Kill(); } catch { }
+                    try { ownGame.Dispose(); } catch { }
                     ownGame = null;
                 }
             }
@@ -167,38 +268,70 @@ internal static class Program
             // 2) fall back to the Phoenix Launcher
             if (targetPid == 0)
             {
+                Log("starting Phoenix Launcher ...");
                 StartPhoenixLauncher();
                 ProcInfo found = WaitForPhoenixProcess(StartupTimeoutSeconds);
-                if (found == null) return 1;
+                if (found == null)
+                {
+                    Log("ERROR: Phoenix game process was not found within " + StartupTimeoutSeconds + "s");
+                    return 1;
+                }
                 targetPid = found.Pid;
-                if (!WaitForWindow(targetPid, StartupTimeoutSeconds)) return 1;
+                Log("Phoenix game process started (PID " + targetPid + "); waiting for game window ...");
+                if (!WaitForWindow(targetPid, StartupTimeoutSeconds))
+                {
+                    Log("ERROR: game window did not appear within " + StartupTimeoutSeconds + "s (PID " + targetPid + ")");
+                    return 1;
+                }
+                Log("game window ready (PID " + targetPid + ")");
             }
         }
 
         if (ownGame != null)
         {
-            try { if (ownGame.HasExited) return 1; } catch { return 1; }
+            try { if (ownGame.HasExited) { Log("ERROR: directly started game exited before injection"); return 1; } }
+            catch { Log("ERROR: directly started game exited before injection"); return 1; }
         }
 
-        if (InjectDelaySeconds > 0) Thread.Sleep(InjectDelaySeconds * 1000);
+        if (InjectDelaySeconds > 0)
+        {
+            Log("waiting " + InjectDelaySeconds + "s for the client to initialise ...");
+            Thread.Sleep(InjectDelaySeconds * 1000);
+        }
 
         string dllName = MakeSafeDllName(ReadDeployName());
-        if (IsModuleLoaded(targetPid, dllName)) return 0;
+        if (IsModuleLoaded(targetPid, dllName))
+        {
+            Log("overlay " + dllName + " is already loaded in PID " + targetPid + "; skipping injection");
+            return 0;
+        }
 
         // Always inject a copy from a fresh marker-safe temp directory.  The
         // deploy folder path itself is never used as the module path (a folder
         // name may contain a watchdog filename marker, and a future watchdog
         // can also forbid the deployed DLL name).
         string dllPath = null;
+        string sourceLabel = "embedded resource";
         if (preferExternalDll != null && File.Exists(preferExternalDll))
         {
             dllPath = CopyDllToSafeTemp(preferExternalDll, dllName);
+            if (dllPath != null) sourceLabel = preferExternalDll;
+            else Log("WARNING: could not copy " + preferExternalDll + "; falling back to the embedded DLL");
         }
         if (dllPath == null)
         {
             dllPath = ExtractEmbeddedDll(dllName);
+            sourceLabel = "embedded resource";
         }
-        if (dllPath == null) return 1;
+        if (dllPath == null)
+        {
+            Log("ERROR: could not prepare the overlay DLL (" + dllName + ")");
+            return 1;
+        }
+
+        DllInfo info = GetDllInfo(dllPath);
+        Log("injecting " + dllName + " (" + ShortSha(info.Sha) + ", " + info.Size + " bytes, from " + sourceLabel +
+            ") into PID " + targetPid);
 
         bool ok;
         try
@@ -211,9 +344,25 @@ internal static class Program
             CleanupTempDll(dllPath);
         }
 
-        if (!ok) return 1;
+        if (!ok)
+        {
+            Log("ERROR: injection failed for PID " + targetPid + " (LoadLibraryW did not complete)");
+            return 1;
+        }
         Thread.Sleep(800);
+        if (IsModuleLoaded(targetPid, dllName))
+            Log("injection succeeded: " + dllName + " is loaded in PID " + targetPid);
+        else
+            Log("WARNING: injection returned success but " + dllName + " is not visible in PID " + targetPid);
         return 0;
+        }
+        finally
+        {
+            if (ownGame != null)
+            {
+                try { ownGame.Dispose(); } catch { }
+            }
+        }
     }
 
     private static string[] GetForbiddenPathMarkers()
@@ -466,14 +615,21 @@ internal static class Program
             {
                 foreach (Process proc in Process.GetProcessesByName(name))
                 {
-                    if (seen.Contains(proc.Id)) continue;
-                    ProcInfo p = new ProcInfo();
-                    p.Pid = proc.Id;
-                    p.Name = proc.ProcessName + ".exe";
-                    try { p.ExePath = proc.MainModule.FileName; } catch { p.ExePath = ""; }
-                    p.CommandLine = "";
-                    list.Add(p);
-                    seen.Add(proc.Id);
+                    try
+                    {
+                        if (seen.Contains(proc.Id)) continue;
+                        ProcInfo p = new ProcInfo();
+                        p.Pid = proc.Id;
+                        p.Name = proc.ProcessName + ".exe";
+                        try { p.ExePath = proc.MainModule.FileName; } catch { p.ExePath = ""; }
+                        p.CommandLine = "";
+                        list.Add(p);
+                        seen.Add(proc.Id);
+                    }
+                    finally
+                    {
+                        try { proc.Dispose(); } catch { }
+                    }
                 }
             }
         }
@@ -483,10 +639,12 @@ internal static class Program
         {
             try
             {
-                Process gp = Process.GetProcessById(p.Pid);
-                gp.Refresh();
-                p.HasWindow = gp.MainWindowHandle != IntPtr.Zero;
-                p.WindowTitle = gp.MainWindowTitle ?? "";
+                using (Process gp = Process.GetProcessById(p.Pid))
+                {
+                    gp.Refresh();
+                    p.HasWindow = gp.MainWindowHandle != IntPtr.Zero;
+                    p.WindowTitle = gp.MainWindowTitle ?? "";
+                }
             }
             catch
             {
@@ -531,10 +689,12 @@ internal static class Program
         {
             try
             {
-                Process p = Process.GetProcessById(pid);
-                p.Refresh();
-                if (p.HasExited) return false;
-                if (p.MainWindowHandle != IntPtr.Zero) return true;
+                using (Process p = Process.GetProcessById(pid))
+                {
+                    p.Refresh();
+                    if (p.HasExited) return false;
+                    if (p.MainWindowHandle != IntPtr.Zero) return true;
+                }
             }
             catch
             {
@@ -616,7 +776,7 @@ internal static class Program
             thread = CreateRemoteThread(h, IntPtr.Zero, UIntPtr.Zero, loadLibrary, mem, 0, out tid);
             if (thread == IntPtr.Zero) return false;
 
-            uint wait = WaitForSingleObject(thread, 30000);
+            uint wait = WaitForSingleObject(thread, (uint)InjectWaitTimeoutMs);
             if (wait != 0) return false;
 
             IntPtr code;
@@ -638,62 +798,94 @@ internal static class Program
     // run the local update pipeline (watchdog rule extraction + remap + release
     // DLL rebuild + app rebuild with the new DLL embedded).  If the pipeline
     // produced a new executable beside us, hand off to it and exit.
-    private static bool TryAutoUpdate()
+    private sealed class EmbeddedMapping
+    {
+        public string Id;
+        public string McVersion;
+        public string Loader;
+        public string JarSha256;
+    }
+
+    private static EmbeddedMapping ReadEmbeddedMapping()
     {
         try
         {
-            string clientJar = FindPhoenixClientJar();
-            if (string.IsNullOrEmpty(clientJar) || !File.Exists(clientJar)) return false;
-            string embedded = ReadEmbeddedBaselineHash();
-            if (string.IsNullOrEmpty(embedded)) return false;
-            string actual = ComputeSha256(clientJar);
-            if (string.IsNullOrEmpty(actual)) return false;
-            if (string.Equals(embedded, actual, StringComparison.OrdinalIgnoreCase)) return false;
-
-            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
-            string root = null;
-            string updater = FindUpdater(exeDir, out root);
-            if (string.IsNullOrEmpty(updater)) return false;
-            string pythonExe = null;
-            List<string> prefix = null;
-            if (!FindPython(out pythonExe, out prefix)) return false;
-
-            bool ok = RunUpdater(pythonExe, prefix, updater, root, exeDir);
-            if (!ok) return false;
-
-            string target = Path.Combine(exeDir, "SlinkyPhoenix.exe");
-            string newExe = target + ".new";
-            string externalDll = Path.Combine(exeDir, ReadDeployName());
-            if (File.Exists(newExe))
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(MappingsResourceName))
             {
-                if (File.Exists(externalDll)) preferExternalDll = externalDll;
-                return LaunchReplacement(target, newExe);
+                if (s == null) return null;
+                using (StreamReader r = new StreamReader(s, Encoding.UTF8))
+                {
+                    JavaScriptSerializer js = new JavaScriptSerializer();
+                    js.MaxJsonLength = int.MaxValue;
+                    Dictionary<string, object> d = js.DeserializeObject(r.ReadToEnd()) as Dictionary<string, object>;
+                    object[] entries = GetArr(d, "mappings");
+                    if (entries == null) return null;
+                    foreach (object o in entries)
+                    {
+                        Dictionary<string, object> e = o as Dictionary<string, object>;
+                        if (e == null) continue;
+                        object active;
+                        if (!e.TryGetValue("active", out active)) continue;
+                        bool isActive = active is bool && (bool)active;
+                        if (!isActive) continue;
+                        EmbeddedMapping m = new EmbeddedMapping();
+                        m.Id = GetStr(e, "id").Trim();
+                        m.McVersion = GetStr(e, "minecraft_version").Trim();
+                        m.Loader = GetStr(e, "loader").Trim();
+                        m.JarSha256 = GetStr(e, "jar_sha256").Trim();
+                        return m;
+                    }
+                }
             }
-            if (File.Exists(externalDll)) preferExternalDll = externalDll;
-            return false;
         }
-        catch
-        {
-            return false;
-        }
+        catch { }
+        return null;
     }
 
-    private static string FindPhoenixClientJar()
+    private static string ResolveInstallation(out string instDir, out string resolvedPath)
     {
+        instDir = null;
+        resolvedPath = null;
+        string clientJar = null;
         try
         {
             string envJar = Env("SLINKY_PHOENIX_JAR");
-            if (!string.IsNullOrEmpty(envJar) && File.Exists(envJar)) return envJar;
+            if (!string.IsNullOrEmpty(envJar) && File.Exists(envJar))
+            {
+                clientJar = envJar;
+                try
+                {
+                    string d = Path.GetDirectoryName(Path.GetFullPath(envJar));
+                    string parent = Path.GetDirectoryName(d);
+                    string[] cands = new string[] {
+                        Path.Combine(d, "resolved.json"),
+                        parent != null ? Path.Combine(parent, "resolved.json") : null
+                    };
+                    foreach (string c in cands)
+                    {
+                        if (!string.IsNullOrEmpty(c) && File.Exists(c))
+                        {
+                            resolvedPath = c;
+                            instDir = Path.GetDirectoryName(c);
+                            break;
+                        }
+                    }
+                }
+                catch { }
+                return clientJar;
+            }
             string root = GetPhoenixStorageRoot();
             if (root == null) return null;
-            string instDir = GetPhoenixInstanceDir(root);
+            instDir = GetPhoenixInstanceDir(root);
             if (instDir == null) return null;
-            string resolvedPath = Path.Combine(instDir, "resolved.json");
-            if (!File.Exists(resolvedPath)) return null;
-            Dictionary<string, object> resolved = LoadJsonFile(resolvedPath);
-            string clientJar = null;
-            Dictionary<string, object> client = GetDict(resolved, "client");
-            if (client != null) clientJar = ResolveRemappedPath(GetStr(client, "path"), root, instDir);
+            string rp = Path.Combine(instDir, "resolved.json");
+            if (File.Exists(rp))
+            {
+                resolvedPath = rp;
+                Dictionary<string, object> resolved = LoadJsonFile(rp);
+                Dictionary<string, object> client = GetDict(resolved, "client");
+                if (client != null) clientJar = ResolveRemappedPath(GetStr(client, "path"), root, instDir);
+            }
             if (clientJar == null)
             {
                 string cj = Path.Combine(instDir, "client\\client.jar");
@@ -704,6 +896,254 @@ internal static class Program
         catch
         {
             return null;
+        }
+    }
+
+    private static string FindPhoenixClientJar()
+    {
+        string instDir, resolvedPath;
+        return ResolveInstallation(out instDir, out resolvedPath);
+    }
+
+    private sealed class DllInfo
+    {
+        public bool Exists;
+        public string Path;
+        public string Sha;
+        public long Size;
+
+        public string Describe()
+        {
+            if (!Exists) return "missing";
+            return ShortSha(Sha) + " (" + Size + " bytes)";
+        }
+    }
+
+    private static string ShortSha(string sha)
+    {
+        if (string.IsNullOrEmpty(sha)) return "?";
+        return sha.Length > 12 ? sha.Substring(0, 12) : sha;
+    }
+
+    private static DllInfo GetDllInfo(string path)
+    {
+        DllInfo info = new DllInfo();
+        info.Path = path;
+        try
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return info;
+            FileInfo fi = new FileInfo(path);
+            info.Size = fi.Length;
+            info.Sha = ComputeSha256(path);
+            info.Exists = !string.IsNullOrEmpty(info.Sha);
+        }
+        catch { info.Exists = false; }
+        return info;
+    }
+
+    // deploy.py writes <dll>.new when the deployed DLL is locked by a running
+    // game.  Prefer the newer of <dll> / <dll>.new so a stale .new left from
+    // an earlier deploy never shadows the file that was just written.
+    private static string PickFreshDll(string externalDll)
+    {
+        try
+        {
+            bool hasMain = File.Exists(externalDll);
+            bool hasNew = File.Exists(externalDll + ".new");
+            if (hasNew && !hasMain) return externalDll + ".new";
+            if (hasMain && !hasNew) return externalDll;
+            if (hasMain && hasNew)
+            {
+                DateTime tm = File.GetLastWriteTimeUtc(externalDll);
+                DateTime tn = File.GetLastWriteTimeUtc(externalDll + ".new");
+                return tn >= tm ? externalDll + ".new" : externalDll;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static string UpdaterLogHint()
+    {
+        try
+        {
+            string dir = Env("SLINKY_STATE_DIR").Trim();
+            if (dir.Length == 0)
+            {
+                string home = Env("USERPROFILE").Trim();
+                if (home.Length == 0) return "update.log";
+                dir = Path.Combine(home, ".slinky\\phoenix_update");
+            }
+            return Path.Combine(dir, "update.log");
+        }
+        catch { return "update.log"; }
+    }
+
+    private static bool TryAutoUpdate(out bool unsupported)
+    {
+        unsupported = false;
+        try
+        {
+            string instDir;
+            string resolvedPath;
+            string clientJar = ResolveInstallation(out instDir, out resolvedPath);
+
+            // ---- runtime Minecraft/loader version detection + gate ----
+            string detectedMc = "";
+            if (!string.IsNullOrEmpty(resolvedPath) && File.Exists(resolvedPath))
+            {
+                try
+                {
+                    Dictionary<string, object> resolved = LoadJsonFile(resolvedPath);
+                    detectedMc = GetStr(resolved, "id").Trim();
+                }
+                catch { }
+            }
+            EmbeddedMapping mapping = ReadEmbeddedMapping();
+            string mappingId = mapping != null ? mapping.Id : "";
+            if (mapping != null && !string.IsNullOrEmpty(mapping.McVersion))
+            {
+                if (string.IsNullOrEmpty(detectedMc))
+                {
+                    // No resolved.json id: the embedded active mapping set
+                    // names the single supported Minecraft version (same rule
+                    // as tools/phoenix_update/mappings.py).
+                    detectedMc = mapping.McVersion;
+                }
+                else if (!string.Equals(detectedMc, mapping.McVersion, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Graceful unsupported-version exit: leave the installation,
+                    // the exe and the embedded DLL untouched and do not launch
+                    // or inject into another Minecraft/loader version.
+                    Log("unsupported Minecraft version '" + detectedMc + "' (this build supports " +
+                        mapping.McVersion + "); not updating, launching or injecting");
+                    unsupported = true;
+                    return false;
+                }
+            }
+
+            if (string.IsNullOrEmpty(clientJar) || !File.Exists(clientJar))
+            {
+                Log("Phoenix client.jar not found; skipping automatic update");
+                return false;
+            }
+
+            string embedded = mapping != null ? mapping.JarSha256 : null;
+            if (string.IsNullOrEmpty(embedded)) embedded = ReadEmbeddedBaselineHash();
+            if (string.IsNullOrEmpty(embedded))
+            {
+                Log("WARNING: no embedded jar hash available; skipping automatic update");
+                return false;
+            }
+            string actual = ComputeSha256(clientJar);
+            if (string.IsNullOrEmpty(actual))
+            {
+                Log("WARNING: could not hash " + clientJar + "; skipping automatic update");
+                return false;
+            }
+            if (string.Equals(embedded, actual, StringComparison.OrdinalIgnoreCase))
+            {
+                Log("version check: Minecraft " + (detectedMc.Length > 0 ? detectedMc : "?") +
+                    ", jar " + ShortSha(actual) + " matches embedded mapping " +
+                    (mappingId.Length > 0 ? mappingId : "baseline") + " (up to date)");
+                return false;
+            }
+
+            Log("Phoenix update detected: Minecraft " + (detectedMc.Length > 0 ? detectedMc : "?") +
+                ", jar " + ShortSha(embedded) + " -> " + ShortSha(actual));
+            Log("mapping: embedded " + (mappingId.Length > 0 ? mappingId : "baseline") +
+                "; an updated mapping set will be built for the new jar");
+
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            string root = null;
+            string updater = FindUpdater(exeDir, out root);
+            if (string.IsNullOrEmpty(updater))
+            {
+                Log("WARNING: auto-update pipeline not found (looked beside the exe, source_root.txt, parent folders, " +
+                    "SLINKY_SOURCE_ROOT); launching with the existing embedded DLL");
+                return false;
+            }
+            string pythonExe = null;
+            List<string> prefix = null;
+            if (!FindPython(out pythonExe, out prefix))
+            {
+                Log("WARNING: Python not found; auto-update skipped, launching with the existing embedded DLL");
+                return false;
+            }
+
+            string oldDeployName = ReadDeployName();
+            string oldExternalDll = Path.Combine(exeDir, oldDeployName);
+            string oldDllPath = PickFreshDll(oldExternalDll);
+            DllInfo oldInfo = GetDllInfo(oldDllPath);
+            Log("current overlay DLL: " + oldInfo.Describe() +
+                (string.IsNullOrEmpty(oldDllPath) ? "" : " [" + oldDllPath + "]"));
+
+            Log("running updater: " + updater + (root != null ? " (source root: " + root + ")" : ""));
+            DateTime started = DateTime.UtcNow;
+            int updaterExit = -1;
+            bool ok = RunUpdater(pythonExe, prefix, updater, root, exeDir, out updaterExit);
+            double elapsed = (DateTime.UtcNow - started).TotalSeconds;
+            if (!ok)
+            {
+                if (updaterExit == UnsupportedVersionExitCode)
+                {
+                    Log("unsupported version reported by the updater (exit 3); not launching or injecting");
+                    unsupported = true;
+                    return false;
+                }
+                Log("WARNING: auto-update failed (exit " + updaterExit + ", " + elapsed.ToString("0.0") +
+                    "s); existing sources/DLL kept; details: " + UpdaterLogHint());
+                return false;
+            }
+            Log("auto-update finished successfully (exit 0, " + elapsed.ToString("0.0") + "s)");
+
+            // The freshly deployed DLL is used directly for this run; this
+            // process keeps its console/log so the update and injection are
+            // visible in one place.  The rebuilt executable (.new) is swapped
+            // in after this process exits.
+            string newDeployName = ReadDeployName();
+            string externalDll = Path.Combine(exeDir, newDeployName);
+            string freshDll = PickFreshDll(externalDll);
+            DllInfo newInfo = GetDllInfo(freshDll);
+            if (!newInfo.Exists)
+            {
+                Log("WARNING: updater finished but the deployed DLL was not found (" + externalDll +
+                    "); using the embedded DLL");
+            }
+            else
+            {
+                bool changed = !oldInfo.Exists || !string.Equals(oldInfo.Sha, newInfo.Sha, StringComparison.OrdinalIgnoreCase);
+                if (changed)
+                    Log("overlay DLL changed: " + oldInfo.Describe() + " -> " + newInfo.Describe() + " [" + freshDll + "]");
+                else
+                    Log("overlay DLL rebuilt with the same hash: " + newInfo.Describe() + " [" + freshDll + "]");
+                preferExternalDll = freshDll;
+            }
+
+            string target = Path.Combine(exeDir, "SlinkyPhoenix.exe");
+            string newExe = target + ".new";
+            if (File.Exists(newExe))
+            {
+                DllInfo exeInfo = GetDllInfo(newExe);
+                if (ScheduleSelfReplace(target, newExe))
+                    Log("executable updated: " + exeInfo.Describe() + " [" + newExe +
+                        "]; it will replace " + target + " after this run exits");
+                else
+                    Log("WARNING: executable update exists at " + newExe + " but replacement could not be queued");
+            }
+            else
+            {
+                Log("executable already up to date beside this process (no .new replacement pending)");
+            }
+
+            if (!string.IsNullOrEmpty(preferExternalDll))
+                Log("continuing to launch/inject with the updated overlay DLL");
+            return false;
+        }
+        catch (Exception e)
+        {
+            Log("WARNING: automatic update check failed: " + e.Message);
+            return false;
         }
     }
 
@@ -899,8 +1339,9 @@ internal static class Program
     }
 
     private static bool RunUpdater(string pythonExe, List<string> prefix, string updater,
-                                   string root, string exeDir)
+                                   string root, string exeDir, out int exitCode)
     {
+        exitCode = -1;
         try
         {
             StringBuilder args = new StringBuilder();
@@ -921,39 +1362,67 @@ internal static class Program
                     args.Append(" --deploy-dir ").Append(QuoteArg(curDir));
                 }
             }
-            args.Append(" --force --quiet");
+            // No --quiet: the pipeline logs each step (version detect, mapping,
+            // watchdog rules, remap, build, verify, DLL deploy) and we stream
+            // those lines to the console and to app.log.
+            args.Append(" --force");
+
             ProcessStartInfo psi = new ProcessStartInfo();
             psi.FileName = pythonExe;
             psi.Arguments = args.ToString();
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
-            Process p = Process.Start(psi);
-            if (p == null) return false;
-            try
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            psi.StandardOutputEncoding = Encoding.UTF8;
+            psi.StandardErrorEncoding = Encoding.UTF8;
+            try { psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8"; } catch { }
+
+            using (Process p = new Process())
             {
-                if (!p.WaitForExit(1200000))
+                p.StartInfo = psi;
+                p.OutputDataReceived += delegate(object s, DataReceivedEventArgs e)
+                {
+                    if (e.Data != null) LogUpdaterLine(e.Data);
+                };
+                p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e)
+                {
+                    if (e.Data != null) LogUpdaterLine("[stderr] " + e.Data);
+                };
+                if (!p.Start()) return false;
+                p.BeginOutputReadLine();
+                p.BeginErrorReadLine();
+                if (!p.WaitForExit(UpdaterTimeoutMs))
                 {
                     try { p.Kill(); } catch { }
+                    // Give the killed updater a moment to release files.
+                    try { p.WaitForExit(UpdaterKillWaitMs); } catch { }
+                    exitCode = -2;
                     return false;
                 }
-                return p.ExitCode == 0;
-            }
-            catch
-            {
-                return false;
+                // Flush any remaining asynchronous output lines.
+                try { p.WaitForExit(); } catch { }
+                exitCode = p.ExitCode;
+                return exitCode == 0;
             }
         }
-        catch
+        catch (Exception e)
         {
+            Log("WARNING: could not run the updater: " + e.Message);
             return false;
         }
     }
 
-    private static bool LaunchReplacement(string target, string newExe)
+    // Queue a small detached cmd script that waits for this process to exit
+    // and then moves SlinkyPhoenix.exe.new over SlinkyPhoenix.exe.  This run
+    // continues and injects the freshly deployed DLL itself, so the update and
+    // the re-injection stay visible in the same console/log.
+    private static bool ScheduleSelfReplace(string target, string newExe)
     {
         try
         {
-            int pid = Process.GetCurrentProcess().Id;
+            int pid;
+            using (Process current = Process.GetCurrentProcess()) { pid = current.Id; }
             string script = Path.Combine(Path.GetTempPath(), "phx_selfupdate_" + pid + ".cmd");
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("@echo off");
@@ -968,11 +1437,10 @@ internal static class Program
             sb.AppendLine(":movetry");
             sb.AppendLine("set /a tries+=1");
             sb.AppendLine("move /Y \"" + newExe + "\" \"" + target + "\" >nul 2>nul");
-            sb.AppendLine("if errorlevel 1 if %tries% lss 10 (");
+            sb.AppendLine("if errorlevel 1 if %tries% lss 15 (");
             sb.AppendLine("  ping -n 2 127.0.0.1 >nul");
             sb.AppendLine("  goto movetry");
             sb.AppendLine(")");
-            sb.AppendLine("start \"\" \"" + target + "\" --post-update");
             sb.AppendLine("del \"%~f0\" >nul 2>nul");
             File.WriteAllText(script, sb.ToString(), Encoding.ASCII);
 
@@ -983,11 +1451,15 @@ internal static class Program
             psi.WorkingDirectory = Path.GetTempPath();
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
-            Process.Start(psi);
+            using (Process p = Process.Start(psi))
+            {
+                if (p == null) return false;
+            }
             return true;
         }
-        catch
+        catch (Exception e)
         {
+            Log("WARNING: could not queue executable replacement: " + e.Message);
             return false;
         }
     }
@@ -1307,7 +1779,14 @@ internal static class Program
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             Process proc = Process.Start(psi);
-            if (proc == null || proc.HasExited) return null;
+            if (proc == null) return null;
+            bool exited = false;
+            try { exited = proc.HasExited; } catch { }
+            if (exited)
+            {
+                try { proc.Dispose(); } catch { }
+                return null;
+            }
             return proc;
         }
         catch
@@ -1321,14 +1800,25 @@ internal static class Program
         try
         {
             Process[] existing = Process.GetProcessesByName("Phoenix Launcher");
-            if (existing != null && existing.Length > 0) return;
+            bool launcherRunning = existing != null && existing.Length > 0;
+            if (existing != null)
+            {
+                foreach (Process ep in existing)
+                {
+                    try { ep.Dispose(); } catch { }
+                }
+            }
+            if (launcherRunning) return;
 
             string launcher = FindPhoenixLauncherExe();
             if (launcher == null) return;
             ProcessStartInfo psi = new ProcessStartInfo();
             psi.FileName = launcher;
             psi.UseShellExecute = true;
-            Process.Start(psi);
+            using (Process started = Process.Start(psi))
+            {
+                if (started == null) return;
+            }
         }
         catch { }
     }

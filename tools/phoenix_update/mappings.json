@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "mappings": [
+    {
+      "id": "phoenix-1.8.9-3064285c236b",
+      "minecraft_version": "1.8.9",
+      "loader": "phoenix",
+      "loader_version": "",
+      "jar_sha256": "3064285c236b62e39bb82a1405aea73d513d52caf4f48933321345d210b4443b",
+      "jar_size": 30672998,
+      "label": "v3.8.5-2652.beta (12/22/2026) -> auto-remapped 2026-12-25",
+      "active": true,
+      "created_utc": "2026-12-25T17:12:07Z",
+      "files": {
+        "baseline": "baseline.dat.gz",
+        "baseline_meta": "baseline.json",
+        "bridge": "bridge.json",
+        "watchdog": "watchdog.json",
+        "overrides": "overrides.json"
+      }
+    }
+  ]
+}

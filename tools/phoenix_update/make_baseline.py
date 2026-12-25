@@ -132,10 +132,14 @@ def make_snapshot(jar, loader_text, hook_text, bridge_sites):
     return remap.make_baseline(jar, loader_text, hook_text, bridge_sites)
 
 
-def write_baseline(update_dir, snapshot, jar_path, digest, size, label=None):
+def write_baseline(update_dir, snapshot, jar_path, digest, size, label=None,
+                   mc_version='1.8.9', loader='phoenix', loader_version=''):
     remap.save_baseline(os.path.join(update_dir, 'baseline.dat.gz'), snapshot)
     meta = {
         'schema': 1,
+        'minecraft_version': mc_version or '1.8.9',
+        'loader': loader or 'phoenix',
+        'loader_version': loader_version or '',
         'jar_sha256': digest,
         'jar_size': size,
         'jar_name': os.path.basename(jar_path),

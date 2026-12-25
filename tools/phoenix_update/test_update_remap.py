@@ -42,7 +42,7 @@ import watchdog_guard as wg  # noqa: E402
 ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 
 
-def build_synthetic(jar, seed=12345, shuffle=False):
+def build_synthetic(jar, seed=12345, shuffle=False, scramble_consts=True):
     rng = random.Random(seed)
     used = set(jar.keys())
 
@@ -62,7 +62,16 @@ def build_synthetic(jar, seed=12345, shuffle=False):
         return re.sub(r'L([^;]+);', lambda m: 'L' + clsmap.get(m.group(1), m.group(1)) + ';', desc)
 
     field_old2new, meth_old2new = {}, {}
+    # Seed the member-name pool with every existing member name so freshly
+    # generated names never collide with an old name (the remapper keeps an
+    # unchanged-name shortcut, and a synthetic collision would falsely trigger
+    # it even though the real method was renamed).
     member_names = set()
+    for c in jar.values():
+        for f in c.get('fields') or []:
+            member_names.add(f[0])
+        for m in c.get('methods') or []:
+            member_names.add(m[0])
     for n in obf:
         c = jar[n]
         fm, mm = {}, {}
@@ -119,7 +128,17 @@ def build_synthetic(jar, seed=12345, shuffle=False):
                     nrefs.append((pos, kind, no, nname, td(desc)))
                 else:
                     nrefs.append((pos, kind, t_owner(own), name, desc))
-            nm.append((mm[m[0]] if mm else m[0], td(m[1]), m[2], m[3], nrefs))
+            # The real daily obfuscator re-randomizes literal long constants
+            # (opaque predicate seeds); simulate that so the matcher has to
+            # tolerate it just like a live Phoenix update.
+            toks = m[3]
+            if scramble_consts:
+                toks = tuple(
+                    ('const', 'long', rng.getrandbits(64) - (1 << 63))
+                    if t[0] == 'const' and t[1] == 'long' else t
+                    for t in toks
+                )
+            nm.append((mm[m[0]] if mm else m[0], td(m[1]), m[2], toks, nrefs))
         if shuffle:
             rng.shuffle(nf)
             rng.shuffle(nm)

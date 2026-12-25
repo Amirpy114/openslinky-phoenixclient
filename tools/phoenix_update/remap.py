@@ -33,6 +33,22 @@ def is_obf(name):
     return bool(name) and '/' not in name and '.' not in name
 
 
+def _match_tokens(toks):
+    """Return bytecode tokens with re-randomized opaque constants normalized.
+
+    Phoenix re-obfuscates long literal constants (opaque predicate seeds) on
+    every build, so raw token equality would ignore every method that starts
+    with an opaque check.  Long constants carry no rename-stable information
+    for matching; normalizing them lets bodies align and cast field/member
+    votes.  Methods that differ *only* in long constants stay ambiguous (more
+    than one candidate per side) and are never paired strongly.
+    """
+    return tuple(
+        ('const', 'long', '<opaque>') if t[0] == 'const' and t[1] == 'long' else t
+        for t in toks
+    )
+
+
 def strip_class(c):
     return {
         'name': c.get('name'),
@@ -124,10 +140,11 @@ def _class_feature_table(classes):
         lib = collections.Counter()
         strs = collections.Counter()
         for m in methods:
-            toks = m[3]
+            rawtoks = m[3]
+            toks = _match_tokens(rawtoks) if rawtoks else rawtoks
             if toks:
                 mtok[toks] += 1
-            for t in toks:
+            for t in rawtoks:
                 if t[0] == 'str':
                     strs[t[1]] += 1
             for r in m[4]:
@@ -409,9 +426,9 @@ def _collect_votes(base, new, clsmap, TF, TN):
         ob = collections.defaultdict(list)
         nb = collections.defaultdict(list)
         for i, m in enumerate(om):
-            ob[(bool(m[2] & 8), m[3], norm_desc(m[1]), len(m[4]))].append(i)
+            ob[(bool(m[2] & 8), _match_tokens(m[3]), norm_desc(m[1]), len(m[4]))].append(i)
         for j, m in enumerate(nm):
-            nb[(bool(m[2] & 8), m[3], norm_desc(m[1]), len(m[4]))].append(j)
+            nb[(bool(m[2] & 8), _match_tokens(m[3]), norm_desc(m[1]), len(m[4]))].append(j)
         pairs = []
         for k, oi in ob.items():
             nj = nb.get(k)
@@ -817,12 +834,12 @@ def build_member_maps(base, new, clsmap, overrides=None):
     def xsig(m, old):
         st = mflags(m)
         d = xdesc_old(m[1]) if old else xdesc_new(m[1])
-        return (st, d, m[3], xskel(m, old))
+        return (st, d, _match_tokens(m[3]), xskel(m, old))
 
     def xkey(m, old):
         st = mflags(m)
         d = xdesc_old(m[1]) if old else xdesc_new(m[1])
-        return (st, d, m[3])
+        return (st, d, _match_tokens(m[3]))
 
     # canonical declaring owner: a reference naming a subclass is keyed by the
     # class that actually declares the member
@@ -1076,7 +1093,8 @@ def build_member_maps(base, new, clsmap, overrides=None):
             od = xdesc_old(m[1])
             cand = [j for j, x in enumerate(nm) if j not in used
                     and mflags(x) == mflags(m)
-                    and x[3] == m[3] and xdesc_new(x[1]) == od]
+                    and _match_tokens(x[3]) == _match_tokens(m[3])
+                    and xdesc_new(x[1]) == od]
             if len(cand) == 1:
                 assign(i, cand[0])
 
@@ -1161,6 +1179,7 @@ def build_member_maps(base, new, clsmap, overrides=None):
                         assign(i, j)
 
         pair_true_twins()
+
         # Remaining xsig groups (same shape/tokens but different referenced
         # members) and descriptor+tokens groups are ambiguous; pair them only
         # as a weak fallback so required sites will reject them.
@@ -1183,7 +1202,8 @@ def build_member_maps(base, new, clsmap, overrides=None):
                 elif not m[3] or not x[3]:
                     r = 0.0
                 else:
-                    r = difflib.SequenceMatcher(None, m[3], x[3], autojunk=False).ratio()
+                    r = difflib.SequenceMatcher(
+                        None, _match_tokens(m[3]), _match_tokens(x[3]), autojunk=False).ratio()
                 if best is None or r > best[0]:
                     best = (r, j)
             if best and best[0] >= 0.7:
@@ -1212,7 +1232,8 @@ def build_member_maps(base, new, clsmap, overrides=None):
                 elif not m[3] or not x[3]:
                     r = 0.0
                 else:
-                    r = difflib.SequenceMatcher(None, m[3], x[3], autojunk=False).ratio()
+                    r = difflib.SequenceMatcher(
+                        None, _match_tokens(m[3]), _match_tokens(x[3]), autojunk=False).ratio()
                 if best is None or r > best[0]:
                     best = (r, j)
             if best and best[0] >= 0.9:
@@ -1593,7 +1614,8 @@ def translate_hooks(text, base, jar, clsmap, methods, fields, loader_text):
             if oldcls in base and nc in jar:
                 for om in base[oldcls]['methods']:
                     if om[0] == name and om[1] == desc and om[3]:
-                        eq = [xm for xm in jar[nc]['methods'] if xm[3] == om[3]]
+                        eq = [xm for xm in jar[nc]['methods']
+                              if _match_tokens(xm[3]) == _match_tokens(om[3])]
                         if len(eq) == 1:
                             got = (eq[0][0], eq[0][1], oldcls, True)
                             break

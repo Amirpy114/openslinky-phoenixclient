@@ -180,8 +180,8 @@ struct Mapping { int player; int names; unsigned char padding_08; };   // player
 extern "C" int fill_jni_ids(Mapping *out, jobject loader, JNIEnv *env) {
     // Phoenix 1.8.9 (v3.8.5+, re-obfuscated 12/2026): Minecraft = Dua, static theMinecraft = u1m.
     {
-        jclass np = find_class(loader, env, "Uj");
-        if (np && (*env)->GetStaticFieldID(env, np, "Lmn", "LUj;")) { *(long long *)out = 2; return 0; }
+        jclass np = find_class(loader, env, "YEn");
+        if (np && (*env)->GetStaticFieldID(env, np, "Gfj", "LYEn;")) { *(long long *)out = 2; return 0; }
         (*env)->ExceptionClear(env);
     }
     // Older Phoenix 1.8.9 builds (Minecraft = LR, static theMinecraft = v).

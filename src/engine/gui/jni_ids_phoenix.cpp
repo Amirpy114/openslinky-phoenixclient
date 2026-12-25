@@ -65,259 +65,259 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Enum = c;
     if (!c) phx_miss("Enum");
-    c = find_class(l->loader, env, "Uj");
+    c = find_class(l->loader, env, "YEn");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Minecraft = c;
     if (!c) phx_miss("Minecraft");
-    c = find_class(l->loader, env, "syj");
+    c = find_class(l->loader, env, "T8n");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Entity = c;
     if (!c) phx_miss("Entity");
-    c = find_class(l->loader, env, "p0b");
+    c = find_class(l->loader, env, "som");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->World = c;
     if (!c) phx_miss("World");
-    c = find_class(l->loader, env, "Q0l");
+    c = find_class(l->loader, env, "w4e");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Timer = c;
     if (!c) phx_miss("Timer");
-    c = find_class(l->loader, env, "Lqj");
+    c = find_class(l->loader, env, "PDj");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->GameSettings = c;
     if (!c) phx_miss("GameSettings");
-    c = find_class(l->loader, env, "VRc");
+    c = find_class(l->loader, env, "Qpa");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->MovingObjectPosition = c;
     if (!c) phx_miss("MovingObjectPosition");
-    c = find_class(l->loader, env, "fdk");
+    c = find_class(l->loader, env, "Krb");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->_init_ = c;
     if (!c) phx_miss("_init_");
-    c = find_class(l->loader, env, "qFb");
+    c = find_class(l->loader, env, "ZKn");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Block = c;
     if (!c) phx_miss("Block");
-    c = find_class(l->loader, env, "dij");
+    c = find_class(l->loader, env, "uhk");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->BlockPos = c;
     if (!c) phx_miss("BlockPos");
-    c = find_class(l->loader, env, "j6a");
+    c = find_class(l->loader, env, "rhj");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->KeyBinding = c;
     if (!c) phx_miss("KeyBinding");
-    c = find_class(l->loader, env, "PSi");
+    c = find_class(l->loader, env, "yol");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->AxisAlignedBB = c;
     if (!c) phx_miss("AxisAlignedBB");
-    c = find_class(l->loader, env, "bJe");
+    c = find_class(l->loader, env, "XGk");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->GuiContainer = c;
     if (!c) phx_miss("GuiContainer");
-    c = find_class(l->loader, env, "GTh");
+    c = find_class(l->loader, env, "hxf");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityLivingBase = c;
     if (!c) phx_miss("EntityLivingBase");
-    c = find_class(l->loader, env, "vTh");
+    c = find_class(l->loader, env, "Nqd");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityPlayer = c;
     if (!c) phx_miss("EntityPlayer");
-    c = find_class(l->loader, env, "dnj");
+    c = find_class(l->loader, env, "uKe");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->InventoryPlayer = c;
     if (!c) phx_miss("InventoryPlayer");
-    c = find_class(l->loader, env, "awj");
+    c = find_class(l->loader, env, "dFf");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->ItemStack = c;
     if (!c) phx_miss("ItemStack");
-    c = find_class(l->loader, env, "exf");
+    c = find_class(l->loader, env, "s4c");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Item = c;
     if (!c) phx_miss("Item");
-    c = find_class(l->loader, env, "hul");
+    c = find_class(l->loader, env, "kxg");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Vec3 = c;
     if (!c) phx_miss("Vec3");
-    c = find_class(l->loader, env, "J2g");
+    c = find_class(l->loader, env, "mpa");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->ScorePlayerTeam = c;
     if (!c) phx_miss("ScorePlayerTeam");
-    c = find_class(l->loader, env, "MXe");
+    c = find_class(l->loader, env, "jWc");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->NetHandlerPlayClient = c;
     if (!c) phx_miss("NetHandlerPlayClient");
-    c = find_class(l->loader, env, "rma");
+    c = find_class(l->loader, env, "UKk");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->IChatComponent = c;
     if (!c) phx_miss("IChatComponent");
-    c = find_class(l->loader, env, "rma$SZd");
+    c = find_class(l->loader, env, "UKk$dfi");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->IChatComponent_Serializer = c;
     if (!c) phx_miss("IChatComponent_Serializer");
-    c = find_class(l->loader, env, "Awa");
+    c = find_class(l->loader, env, "vml");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Slot = c;
     if (!c) phx_miss("Slot");
-    c = find_class(l->loader, env, "wsm");
+    c = find_class(l->loader, env, "pSc");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->IInventory = c;
     if (!c) phx_miss("IInventory");
-    c = find_class(l->loader, env, "qtl");
+    c = find_class(l->loader, env, "Aaf");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->NetworkManager = c;
     if (!c) phx_miss("NetworkManager");
-    c = find_class(l->loader, env, "vrc");
+    c = find_class(l->loader, env, "Epj");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C03PacketPlayer = c;
     if (!c) phx_miss("C03PacketPlayer");
-    c = find_class(l->loader, env, "rPc");
+    c = find_class(l->loader, env, "jbe");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C07PacketPlayerDigging = c;
     if (!c) phx_miss("C07PacketPlayerDigging");
-    c = find_class(l->loader, env, "iij");
+    c = find_class(l->loader, env, "fjc");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C08PacketPlayerBlockPlacement = c;
     if (!c) phx_miss("C08PacketPlayerBlockPlacement");
-    c = find_class(l->loader, env, "kno");
+    c = find_class(l->loader, env, "uSh");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->TileEntity = c;
     if (!c) phx_miss("TileEntity");
-    c = find_class(l->loader, env, "dd");
+    c = find_class(l->loader, env, "l9m");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S12PacketEntityVelocity = c;
     if (!c) phx_miss("S12PacketEntityVelocity");
-    c = find_class(l->loader, env, "lVe");
+    c = find_class(l->loader, env, "oCk");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->RenderManager = c;
     if (!c) phx_miss("RenderManager");
-    c = find_class(l->loader, env, "bBd");
+    c = find_class(l->loader, env, "Q5c");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S14PacketEntity = c;
     if (!c) phx_miss("S14PacketEntity");
-    c = find_class(l->loader, env, "ETb");
+    c = find_class(l->loader, env, "b2m");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S18PacketEntityTeleport = c;
     if (!c) phx_miss("S18PacketEntityTeleport");
-    c = find_class(l->loader, env, "y5i");
+    c = find_class(l->loader, env, "Gee");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S19PacketEntityStatus = c;
     if (!c) phx_miss("S19PacketEntityStatus");
-    c = find_class(l->loader, env, "sFd");
+    c = find_class(l->loader, env, "IYg");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityOtherPlayerMP = c;
     if (!c) phx_miss("EntityOtherPlayerMP");
-    c = find_class(l->loader, env, "drm");
+    c = find_class(l->loader, env, "awm");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityPlayerSP = c;
     if (!c) phx_miss("EntityPlayerSP");
-    c = find_class(l->loader, env, "Esl");
+    c = find_class(l->loader, env, "aGg");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->GuiInventory = c;
     if (!c) phx_miss("GuiInventory");
-    c = find_class(l->loader, env, "w4d");
+    c = find_class(l->loader, env, "UL");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S06PacketUpdateHealth = c;
     if (!c) phx_miss("S06PacketUpdateHealth");
-    c = find_class(l->loader, env, "gfj");
+    c = find_class(l->loader, env, "ulb");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S29PacketSoundEffect = c;
     if (!c) phx_miss("S29PacketSoundEffect");
-    c = find_class(l->loader, env, "JS");
+    c = find_class(l->loader, env, "Snh");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityRenderer = c;
     if (!c) phx_miss("EntityRenderer");
-    c = find_class(l->loader, env, "G8j");
+    c = find_class(l->loader, env, "l5e");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Framebuffer = c;
     if (!c) phx_miss("Framebuffer");
-    c = find_class(l->loader, env, "Rzh");
+    c = find_class(l->loader, env, "xGi");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->RenderGlobal = c;
     if (!c) phx_miss("RenderGlobal");
-    c = find_class(l->loader, env, "okh");
+    c = find_class(l->loader, env, "tWf");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->ActiveRenderInfo = c;
     if (!c) phx_miss("ActiveRenderInfo");
-    c = find_class(l->loader, env, "dOk");
+    c = find_class(l->loader, env, "MDe");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->RendererLivingEntity = c;
     if (!c) phx_miss("RendererLivingEntity");
-    c = find_class(l->loader, env, "Beg");
+    c = find_class(l->loader, env, "o_g");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->FontRenderer = c;
     if (!c) phx_miss("FontRenderer");
-    c = find_class(l->loader, env, "EIb");
+    c = find_class(l->loader, env, "cnm");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->GlStateManager = c;
     if (!c) phx_miss("GlStateManager");
-    c = find_class(l->loader, env, "Igd");
+    c = find_class(l->loader, env, "Kta");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C02PacketUseEntity = c;
     if (!c) phx_miss("C02PacketUseEntity");
-    c = find_class(l->loader, env, "Qge");
+    c = find_class(l->loader, env, "LGe");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C0BPacketEntityAction = c;
     if (!c) phx_miss("C0BPacketEntityAction");
-    c = find_class(l->loader, env, "h4i");
+    c = find_class(l->loader, env, "oma");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S08PacketPlayerPosLook = c;
     if (!c) phx_miss("S08PacketPlayerPosLook");
-    c = find_class(l->loader, env, "Tsl");
+    c = find_class(l->loader, env, "d_e");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S27PacketExplosion = c;
     if (!c) phx_miss("S27PacketExplosion");
-    c = find_class(l->loader, env, "Cqg");
+    c = find_class(l->loader, env, "cuj");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S00PacketKeepAlive = c;
     if (!c) phx_miss("S00PacketKeepAlive");
-    c = find_class(l->loader, env, "vNn");
+    c = find_class(l->loader, env, "gha");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C00PacketKeepAlive = c;
     if (!c) phx_miss("C00PacketKeepAlive");
-    c = find_class(l->loader, env, "J3n");
+    c = find_class(l->loader, env, "cpn");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Potion = c;
     if (!c) phx_miss("Potion");
-    c = find_class(l->loader, env, "sId");
+    c = find_class(l->loader, env, "xqn");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->RenderPlayer = c;
     if (!c) phx_miss("RenderPlayer");
-    c = find_class(l->loader, env, "e8g");
+    c = find_class(l->loader, env, "kZa");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->RenderItem = c;
     if (!c) phx_miss("RenderItem");
-    c = find_class(l->loader, env, "qSh");
+    c = find_class(l->loader, env, "ane");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->RenderHelper = c;
     if (!c) phx_miss("RenderHelper");
-    c = find_class(l->loader, env, "j_e");
+    c = find_class(l->loader, env, "Tno");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityList = c;
     if (!c) phx_miss("EntityList");
-    c = find_class(l->loader, env, "zgd");
+    c = find_class(l->loader, env, "W9c");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->Chunk = c;
     if (!c) phx_miss("Chunk");
-    c = find_class(l->loader, env, "IIh");
+    c = find_class(l->loader, env, "xve");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->ExtendedBlockStorage = c;
     if (!c) phx_miss("ExtendedBlockStorage");
-    c = find_class(l->loader, env, "Rja");
+    c = find_class(l->loader, env, "v2a");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->WorldClient = c;
     if (!c) phx_miss("WorldClient");
-    c = find_class(l->loader, env, "Qmk");
+    c = find_class(l->loader, env, "Ezn");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->ChunkProviderClient = c;
     if (!c) phx_miss("ChunkProviderClient");
-    c = find_class(l->loader, env, "Qfm");
+    c = find_class(l->loader, env, "S_n");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityItem = c;
     if (!c) phx_miss("EntityItem");
-    c = find_class(l->loader, env, "Jla");
+    c = find_class(l->loader, env, "R9h");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S3FPacketCustomPayload = c;
     if (!c) phx_miss("S3FPacketCustomPayload");
-    c = find_class(l->loader, env, "ZHh");
+    c = find_class(l->loader, env, "HCl");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->PacketBuffer = c;
     if (!c) phx_miss("PacketBuffer");
@@ -325,35 +325,35 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->UUID = c;
     if (!c) phx_miss("UUID");
-    c = find_class(l->loader, env, "nPm");
+    c = find_class(l->loader, env, "IRl");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->ChatComponentText = c;
     if (!c) phx_miss("ChatComponentText");
-    c = find_class(l->loader, env, "CJb");
+    c = find_class(l->loader, env, "Cgd");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->PlayerControllerMP = c;
     if (!c) phx_miss("PlayerControllerMP");
-    c = find_class(l->loader, env, "Thd");
+    c = find_class(l->loader, env, "X_g");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C0EPacketClickWindow = c;
     if (!c) phx_miss("C0EPacketClickWindow");
-    c = find_class(l->loader, env, "wRg");
+    c = find_class(l->loader, env, "icc");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->NBTTagList = c;
     if (!c) phx_miss("NBTTagList");
-    c = find_class(l->loader, env, "Wpi");
+    c = find_class(l->loader, env, "ven");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->NBTTagCompound = c;
     if (!c) phx_miss("NBTTagCompound");
-    c = find_class(l->loader, env, "DRf");
+    c = find_class(l->loader, env, "vVm");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->EntityArrow = c;
     if (!c) phx_miss("EntityArrow");
-    c = find_class(l->loader, env, "LEn");
+    c = find_class(l->loader, env, "ohn");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->PotionEffect = c;
     if (!c) phx_miss("PotionEffect");
-    c = find_class(l->loader, env, "Rqb");
+    c = find_class(l->loader, env, "wce");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->NetworkPlayerInfo = c;
     if (!c) phx_miss("NetworkPlayerInfo");
@@ -361,43 +361,43 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->GenericFutureListener = c;
     if (!c) phx_miss("GenericFutureListener");
-    c = find_class(l->loader, env, "Vhc");
+    c = find_class(l->loader, env, "bme");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C16PacketClientStatus = c;
     if (!c) phx_miss("C16PacketClientStatus");
-    c = find_class(l->loader, env, "Vhc$SZd");
+    c = find_class(l->loader, env, "bme$dfi");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C16PacketClientStatus_EnumState = c;
     if (!c) phx_miss("C16PacketClientStatus_EnumState");
-    c = find_class(l->loader, env, "YDl");
+    c = find_class(l->loader, env, "bZc");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->c = c;
     if (!c) phx_miss("c");
-    c = find_class(l->loader, env, "KEf");
+    c = find_class(l->loader, env, "Bjd");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->ContainerPlayer = c;
     if (!c) phx_miss("ContainerPlayer");
-    c = find_class(l->loader, env, "uAd");
+    c = find_class(l->loader, env, "XGa");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->GuiScreen = c;
     if (!c) phx_miss("GuiScreen");
-    c = find_class(l->loader, env, "mr");
+    c = find_class(l->loader, env, "x4j");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->GuiChest = c;
     if (!c) phx_miss("GuiChest");
-    c = find_class(l->loader, env, "hz");
+    c = find_class(l->loader, env, "RMg");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->InventoryBasic = c;
     if (!c) phx_miss("InventoryBasic");
-    c = find_class(l->loader, env, "yVa");
+    c = find_class(l->loader, env, "MGj");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->StatCollector = c;
     if (!c) phx_miss("StatCollector");
-    c = find_class(l->loader, env, "Pno");
+    c = find_class(l->loader, env, "yR");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C01PacketChatMessage = c;
     if (!c) phx_miss("C01PacketChatMessage");
-    c = find_class(l->loader, env, "Wan");
+    c = find_class(l->loader, env, "rJk");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->C14PacketTabComplete = c;
     if (!c) phx_miss("C14PacketTabComplete");
@@ -516,303 +516,303 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Enum_ordinal"); }
     ids->Enum_ordinal = (jmethodID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetStaticFieldID(env, c, "Lmn", "LUj;") : 0;
+    x = c ? (*env)->GetStaticFieldID(env, c, "Gfj", "LYEn;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_theMinecraft"); }
     ids->Minecraft_theMinecraft = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "Ldrm;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Lawm;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_thePlayer"); }
     ids->Minecraft_thePlayer = (jobject)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "ake", "Lsyj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "UPd", "LT8n;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_renderViewEntity"); }
     ids->Minecraft_renderViewEntity = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "x1a", "LlVe;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pXk", "LoCk;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_renderManager"); }
     ids->Minecraft_renderManager = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "Le8g;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LkZa;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_renderItem"); }
     ids->Minecraft_renderItem = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LRja;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Lv2a;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_theWorld"); }
     ids->Minecraft_theWorld = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LQ0l;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Lw4e;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_timer"); }
     ids->Minecraft_timer                                = (jfieldID)x;  /* override */
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LLqj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LPDj;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_gameSettings"); }
     ids->Minecraft_gameSettings = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "vja", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "erb", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_inGameHasFocus"); }
     ids->Minecraft_inGameHasFocus = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "x1a", "LVRc;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pXk", "LQpa;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_objectMouseOver"); }
     ids->Minecraft_objectMouseOver = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "y0m", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "bqd", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_leftClickCounter"); }
     ids->Minecraft_leftClickCounter = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "jTm", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dsn", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_rightClickDelayTimer"); }
     ids->Minecraft_rightClickDelayTimer = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "x1a", "LuAd;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pXk", "LXGa;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_currentScreen"); }
     ids->Minecraft_currentScreen = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "Lbqh;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LiEd;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_ingameGUI"); }
     ids->Minecraft_ingameGUI = (jfieldID)x;
     ids->Minecraft_displayWidth                         = 0;  /* override: no such member */
     ids->Minecraft_displayHeight                        = 0;  /* override: no such member */
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LQ0l;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Lw4e;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_renderEngine"); }
     ids->Minecraft_renderEngine = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "x1a", "LRzh;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pXk", "LxGi;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_renderGlobal"); }
     ids->Minecraft_renderGlobal = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LJS;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LSnh;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_entityRenderer"); }
     ids->Minecraft_entityRenderer = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LCJb;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LCgd;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_playerController"); }
     ids->Minecraft_playerController = (jfieldID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "()LMXe;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "()LjWc;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_getNetHandler"); }
     ids->Minecraft_getNetHandler = (jmethodID)x;
     ids->Minecraft_addScheduledTask                     = 0;  /* override: no such member */
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetMethodID(env, c, "cGk", "()V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "CJc", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_clickMouse"); }
     ids->Minecraft_clickMouse = (jmethodID)x;
     c = (jclass)ids->Minecraft;
-    x = c ? (*env)->GetMethodID(env, c, "ivm", "()V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dEl", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Minecraft_rightClickMouse"); }
     ids->Minecraft_rightClickMouse = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Ylj", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Sch", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_posX"); }
     ids->Entity_posX = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Ovh", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "vqn", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_posY"); }
     ids->Entity_posY = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "f7i", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Yio", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_posZ"); }
     ids->Entity_posZ = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "sXl", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "UVc", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_prevPosX"); }
     ids->Entity_prevPosX = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "uvk", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "cX", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_prevPosY"); }
     ids->Entity_prevPosY = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "yol", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "rV", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_prevPosZ"); }
     ids->Entity_prevPosZ = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Lwj", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "tHm", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_rotationYaw"); }
     ids->Entity_rotationYaw = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "heb", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "lOm", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_rotationPitch"); }
     ids->Entity_rotationPitch = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "ZIf", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "zXb", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_prevRotationYaw"); }
     ids->Entity_prevRotationYaw = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Vge", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Mgc", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_prevRotationPitch"); }
     ids->Entity_prevRotationPitch = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "tze", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "e0f", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_motionX"); }
     ids->Entity_motionX = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "xfe", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "TQg", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_motionY"); }
     ids->Entity_motionY                                 = (jfieldID)x;  /* override */
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "vP", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "HTl", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_motionZ"); }
     ids->Entity_motionZ = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LPSi;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Lyol;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_boundingBox"); }
     ids->Entity_boundingBox = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Pqf", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "jl", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_ticksExisted"); }
     ids->Entity_ticksExisted = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "JS", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "F9b", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_entityId"); }
     ids->Entity_entityId = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "lzd", "Ljava/util/UUID;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "fOk", "Ljava/util/UUID;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_uniqueId"); }
     ids->Entity_uniqueId = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Bdc", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Xil", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_onGround"); }
     ids->Entity_onGround = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Odd", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Jk", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_isDead"); }
     ids->Entity_isDead = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Wne", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "v2m", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_fallDistance"); }
     ids->Entity_fallDistance = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetFieldID(env, c, "Fum", "Lsyj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "OG", "LT8n;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_ridingEntity"); }
     ids->Entity_ridingEntity = (jfieldID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "hB", "()Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "N5i", "()Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_isSprinting"); }
     ids->Entity_isSprinting = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "ddh", "(Z)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "pri", "(Z)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_setSprinting"); }
     ids->Entity_setSprinting = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "iae", "()Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "DHb", "()Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_isSneaking"); }
     ids->Entity_isSneaking = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "x1a", "()Lrma;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "pXk", "()LUKk;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_getFormattedCommandSenderName"); }
     ids->Entity_getFormattedCommandSenderName = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "cne", "()Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Ctn", "()Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_getCommandSenderName"); }
     ids->Entity_getCommandSenderName = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "x4f", "(FF)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "kln", "(FF)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_setAngles"); }
     ids->Entity_setAngles = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "NSa", "(FFF)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "hfb", "(FFF)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_moveFlying"); }
     ids->Entity_moveFlying = (jmethodID)x;
     c = (jclass)ids->Entity;
-    x = c ? (*env)->GetMethodID(env, c, "JHj", "()Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "HSk", "()Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Entity_canBeCollidedWith"); }
     ids->Entity_canBeCollidedWith = (jmethodID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetFieldID(env, c, "MBh", "Ljava/util/List;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "gEa", "Ljava/util/List;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_playerEntities"); }
     ids->World_playerEntities = (jfieldID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetFieldID(env, c, "I8n", "Ljava/util/List;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "nKb", "Ljava/util/List;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_loadedEntityList"); }
     ids->World_loadedEntityList = (jfieldID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetFieldID(env, c, "XCh", "Ljava/util/List;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "O0n", "Ljava/util/List;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_loadedTileEntityList"); }
     ids->World_loadedTileEntityList = (jfieldID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetFieldID(env, c, "x1a", "Luxm;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pXk", "LG3i;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_chunkProvider"); }
     ids->World_chunkProvider = (jfieldID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(I)Lsyj;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(I)LT8n;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_getEntityByID"); }
     ids->World_getEntityByID = (jmethodID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(Lhul;Lhul;ZZZ)LVRc;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Lkxg;Lkxg;ZZZ)LQpa;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_rayTraceBlocks"); }
     ids->World_rayTraceBlocks = (jmethodID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetMethodID(env, c, "ZLd", "()V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "EUj", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_updateEntities"); }
     ids->World_updateEntities = (jmethodID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetMethodID(env, c, "T4n", "(II)Lzgd;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Bph", "(II)LW9c;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_getChunkFromChunkCoords"); }
     ids->World_getChunkFromChunkCoords = (jmethodID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetMethodID(env, c, "f7n", "(IIIIII)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "s5c", "(IIIIII)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_markBlockRangeForRenderUpdate"); }
     ids->World_markBlockRangeForRenderUpdate = (jmethodID)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(Ldij;)Lfdk;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Luhk;)LKrb;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_getBlockState"); }
     ids->World_getBlockState = (jobject)x;
     c = (jclass)ids->World;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(Ldij;Lfdk;I)Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Luhk;LKrb;I)Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("World_setBlockState"); }
     ids->World_setBlockState = (jmethodID)x;
     c = (jclass)ids->Timer;
-    x = c ? (*env)->GetFieldID(env, c, "rch", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Kdf", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Timer_renderPartialTicks"); }
     ids->Timer_renderPartialTicks                       = (jfieldID)x;  /* override */
     c = (jclass)ids->Timer;
-    x = c ? (*env)->GetFieldID(env, c, "s_i", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Gkm", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Timer_timerSpeed"); }
     ids->Timer_timerSpeed                               = (jfieldID)x;  /* override */
     c = (jclass)ids->Timer;
-    x = c ? (*env)->GetFieldID(env, c, "fNf", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "N3m", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Timer_elapsedPartialTicks"); }
     ids->Timer_elapsedPartialTicks                      = (jfieldID)x;  /* override */
     ids->Timer_elapsedTicks                             = 0;  /* override: no such member */
     c = (jclass)ids->GameSettings;
-    x = c ? (*env)->GetFieldID(env, c, "Seg", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "ffd", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GameSettings_mouseSensitivity"); }
     ids->GameSettings_mouseSensitivity = (jfieldID)x;
     c = (jclass)ids->GameSettings;
-    x = c ? (*env)->GetFieldID(env, c, "x1a", "[Lj6a;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pXk", "[Lrhj;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GameSettings_keyBindings"); }
     ids->GameSettings_keyBindings = (jfieldID)x;
     c = (jclass)ids->GameSettings;
-    x = c ? (*env)->GetFieldID(env, c, "abb", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Wdn", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GameSettings_thirdPersonView"); }
     ids->GameSettings_thirdPersonView = (jfieldID)x;
     c = (jclass)ids->MovingObjectPosition;
-    x = c ? (*env)->GetFieldID(env, c, "Asd", "Lhul;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "I7h", "Lkxg;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("MovingObjectPosition_hitVec"); }
     ids->MovingObjectPosition_hitVec = (jfieldID)x;
     c = (jclass)ids->MovingObjectPosition;
-    x = c ? (*env)->GetFieldID(env, c, "JRl", "Lsyj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "CTc", "LT8n;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("MovingObjectPosition_entityHit"); }
     ids->MovingObjectPosition_entityHit = (jfieldID)x;
     c = (jclass)ids->MovingObjectPosition;
-    x = c ? (*env)->GetFieldID(env, c, "MVa", "Liql;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "e3k", "Lqxg;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("MovingObjectPosition_sideHit"); }
     ids->MovingObjectPosition_sideHit = (jobject)x;
     c = (jclass)ids->MovingObjectPosition;
-    x = c ? (*env)->GetFieldID(env, c, "mmd", "Ldij;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "qkn", "Luhk;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("MovingObjectPosition_blockPos"); }
     ids->MovingObjectPosition_blockPos = (jfieldID)x;
     c = (jclass)ids->_init_;
-    x = c ? (*env)->GetMethodID(env, c, "Jjg", "()LqFb;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "h5l", "()LZKn;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("_init__getBlock"); }
     ids->_init__getBlock                                = (jmethodID)x;  /* override */
     c = (jclass)ids->Block;
-    x = c ? (*env)->GetStaticMethodID(env, c, "SZd", "(LqFb;)I") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "dfi", "(LZKn;)I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Block_getIdFromBlock"); }
     ids->Block_getIdFromBlock = (jmethodID)x;
     c = (jclass)ids->Block;
-    x = c ? (*env)->GetStaticMethodID(env, c, "SZd", "(Lexf;)LqFb;") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "dfi", "(Ls4c;)LZKn;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Block_getBlockFromItem"); }
     ids->Block_getBlockFromItem = (jmethodID)x;
     c = (jclass)ids->BlockPos;
@@ -820,52 +820,52 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (!x) { (*env)->ExceptionClear(env); phx_miss("BlockPos__init_"); }
     ids->BlockPos__init_ = (jmethodID)x;
     c = (jclass)ids->BlockPos;
-    x = c ? (*env)->GetFieldID(env, c, "TQk", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Vnh", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("BlockPos_a"); }
     ids->BlockPos_a                                     = (jfieldID)x;  /* override */
     c = (jclass)ids->BlockPos;
-    x = c ? (*env)->GetFieldID(env, c, "DG", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Eio", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("BlockPos_c"); }
     ids->BlockPos_c                                     = (jfieldID)x;  /* override */
     c = (jclass)ids->BlockPos;
-    x = c ? (*env)->GetFieldID(env, c, "SQn", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Mjf", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("BlockPos_d"); }
     ids->BlockPos_d                                     = (jfieldID)x;  /* override */
     c = (jclass)ids->KeyBinding;
-    x = c ? (*env)->GetFieldID(env, c, "lZl", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "zom", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("KeyBinding_pressed"); }
     ids->KeyBinding_pressed = (jfieldID)x;
     c = (jclass)ids->KeyBinding;
-    x = c ? (*env)->GetFieldID(env, c, "Hbh", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "gma", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("KeyBinding_pressTime"); }
     ids->KeyBinding_pressTime = (jfieldID)x;
     ids->KeyBinding_keyCode                             = 0;  /* override: no such member */
     c = (jclass)ids->AxisAlignedBB;
-    x = c ? (*env)->GetFieldID(env, c, "L5m", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Zpk", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB_minX"); }
     ids->AxisAlignedBB_minX = (jfieldID)x;
     c = (jclass)ids->AxisAlignedBB;
-    x = c ? (*env)->GetFieldID(env, c, "lgb", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "kZg", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB_minY"); }
     ids->AxisAlignedBB_minY = (jfieldID)x;
     c = (jclass)ids->AxisAlignedBB;
-    x = c ? (*env)->GetFieldID(env, c, "Vxe", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "i4k", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB_minZ"); }
     ids->AxisAlignedBB_minZ = (jfieldID)x;
     c = (jclass)ids->AxisAlignedBB;
-    x = c ? (*env)->GetFieldID(env, c, "ZF", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "R8a", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB_maxX"); }
     ids->AxisAlignedBB_maxX = (jfieldID)x;
     c = (jclass)ids->AxisAlignedBB;
-    x = c ? (*env)->GetFieldID(env, c, "OVl", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "K_a", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB_maxY"); }
     ids->AxisAlignedBB_maxY = (jfieldID)x;
     c = (jclass)ids->AxisAlignedBB;
-    x = c ? (*env)->GetFieldID(env, c, "ENb", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Qdf", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB_maxZ"); }
     ids->AxisAlignedBB_maxZ = (jfieldID)x;
     c = (jclass)ids->AxisAlignedBB;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(Lhul;Lhul;)LVRc;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Lkxg;Lkxg;)LQpa;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB_calculateIntercept"); }
     ids->AxisAlignedBB_calculateIntercept = (jmethodID)x;
     c = (jclass)ids->AxisAlignedBB;
@@ -873,119 +873,119 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (!x) { (*env)->ExceptionClear(env); phx_miss("AxisAlignedBB__init_"); }
     ids->AxisAlignedBB__init_ = (jmethodID)x;
     c = (jclass)ids->GuiContainer;
-    x = c ? (*env)->GetFieldID(env, c, "T4n", "LAwa;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Bph", "Lvml;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GuiContainer_theSlot"); }
     ids->GuiContainer_theSlot = (jfieldID)x;
     c = (jclass)ids->GuiContainer;
-    x = c ? (*env)->GetFieldID(env, c, "KAg", "J") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "t5c", "J") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GuiContainer_lastClickTime"); }
     ids->GuiContainer_lastClickTime = (jfieldID)x;
     c = (jclass)ids->GuiContainer;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(LAwa;III)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Lvml;III)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GuiContainer_handleMouseClick"); }
     ids->GuiContainer_handleMouseClick = (jmethodID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetFieldID(env, c, "ytd", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "EGd", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_moveForward"); }
     ids->EntityLivingBase_moveForward = (jfieldID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetFieldID(env, c, "Hnk", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "ilo", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_moveStrafing"); }
     ids->EntityLivingBase_moveStrafing = (jfieldID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetFieldID(env, c, "NSa", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "gOg", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_hurtTime"); }
     ids->EntityLivingBase_hurtTime = (jfieldID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetFieldID(env, c, "fy", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "ELi", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_maxHurtTime"); }
     ids->EntityLivingBase_maxHurtTime = (jfieldID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetFieldID(env, c, "Yae", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "zo", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_lastAttackerTime"); }
     ids->EntityLivingBase_lastAttackerTime = (jfieldID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetFieldID(env, c, "l5d", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "fAd", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_landMovementFactor"); }
     ids->EntityLivingBase_landMovementFactor = (jfieldID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetFieldID(env, c, "KRb", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "XY", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_jumpTicks"); }
     ids->EntityLivingBase_jumpTicks = (jfieldID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(DF)LVRc;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(DF)LQpa;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_rayTrace"); }
     ids->EntityLivingBase_rayTrace = (jobject)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "VFa", "()F") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "qkn", "()F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_getHealth"); }
     ids->EntityLivingBase_getHealth = (jmethodID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "hya", "()V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "ozh", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_swingItem"); }
     ids->EntityLivingBase_swingItem = (jmethodID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "()LPDa;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "()Ldom;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_getTeam"); }
     ids->EntityLivingBase_getTeam = (jmethodID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "mZm", "()F") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "k2c", "()F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_getMaxHealth"); }
     ids->EntityLivingBase_getMaxHealth = (jmethodID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(LJ3n;)LLEn;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Lcpn;)Lohn;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_getActivePotionEffect"); }
     ids->EntityLivingBase_getActivePotionEffect = (jmethodID)x;
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "eCl", "()V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "x4g", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_jump"); }
     ids->EntityLivingBase_jump = (jmethodID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "lzd", "Ldnj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "fOk", "LuKe;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_inventory"); }
     ids->EntityPlayer_inventory = (jfieldID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "Gkg", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Ncc", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_itemInUseCount"); }
     ids->EntityPlayer_itemInUseCount = (jfieldID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "T4n", "LOtg;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Bph", "LLXh;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_inventoryContainer"); }
     ids->EntityPlayer_inventoryContainer = (jfieldID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "tnd", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "e4a", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_sleeping"); }
     ids->EntityPlayer_sleeping = (jfieldID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "Y5l", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "gre", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_speedOnGround"); }
     ids->EntityPlayer_speedOnGround = (jfieldID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetMethodID(env, c, "Jjg", "(LvTh;)Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "h5l", "(LNqd;)Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_isInvisibleToPlayer"); }
     ids->EntityPlayer_isInvisibleToPlayer = (jmethodID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetMethodID(env, c, "Nzm", "()Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Zsk", "()Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_isUsingItem"); }
     ids->EntityPlayer_isUsingItem = (jmethodID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetMethodID(env, c, "Y0l", "()F") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "yxk", "()F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_getAbsorptionAmount"); }
     ids->EntityPlayer_getAbsorptionAmount = (jmethodID)x;
     c = (jclass)ids->EntityPlayer;
-    x = c ? (*env)->GetMethodID(env, c, "Jjg", "(I)Lawj;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "h5l", "(I)LdFf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayer_getEquipmentInSlot"); }
     ids->EntityPlayer_getEquipmentInSlot = (jmethodID)x;
     c = (jclass)ids->InventoryPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "f7n", "[Lawj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "s5c", "[LdFf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("InventoryPlayer_mainInventory"); }
     ids->InventoryPlayer_mainInventory = (jfieldID)x;
     c = (jclass)ids->InventoryPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "wGj", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "lHn", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("InventoryPlayer_currentItem"); }
     ids->InventoryPlayer_currentItem = (jfieldID)x;
     c = (jclass)ids->InventoryPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "URk", "Lawj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "aHj", "LdFf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("InventoryPlayer_itemStack"); }
     ids->InventoryPlayer_itemStack = (jfieldID)x;
     c = (jclass)ids->ItemStack;
@@ -993,43 +993,43 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack__init_"); }
     ids->ItemStack__init_                               = (jmethodID)x;  /* override */
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetMethodID(env, c, "T4n", "()Lexf;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Bph", "()Ls4c;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_getItem"); }
     ids->ItemStack_getItem = (jmethodID)x;
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetMethodID(env, c, "x1a", "(LqFb;)F") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "pXk", "(LZKn;)F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_getStrVsBlock"); }
     ids->ItemStack_getStrVsBlock = (jmethodID)x;
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetMethodID(env, c, "T4n", "()LwRg;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Bph", "()Licc;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_getEnchantmentTagList"); }
     ids->ItemStack_getEnchantmentTagList = (jmethodID)x;
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetMethodID(env, c, "HZ", "()I") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Mml", "()I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_getMaxStackSize"); }
     ids->ItemStack_getMaxStackSize = (jmethodID)x;
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetStaticMethodID(env, c, "x1a", "(Lawj;Lawj;)Z") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "pXk", "(LdFf;LdFf;)Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_areItemStackTagsEqual"); }
     ids->ItemStack_areItemStackTagsEqual = (jmethodID)x;
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetMethodID(env, c, "xwj", "()Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Sdh", "()Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_hasDisplayName"); }
     ids->ItemStack_hasDisplayName = (jmethodID)x;
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetFieldID(env, c, "ige", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Ymm", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_stackSize"); }
     ids->ItemStack_stackSize = (jfieldID)x;
     c = (jclass)ids->ItemStack;
-    x = c ? (*env)->GetFieldID(env, c, "mXj", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "jwl", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ItemStack_metadata"); }
     ids->ItemStack_metadata = (jfieldID)x;
     c = (jclass)ids->Item;
-    x = c ? (*env)->GetStaticMethodID(env, c, "T4n", "(Lexf;)I") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "Bph", "(Ls4c;)I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Item_getIdFromItem"); }
     ids->Item_getIdFromItem = (jmethodID)x;
     c = (jclass)ids->Item;
-    x = c ? (*env)->GetStaticMethodID(env, c, "SZd", "(I)Lexf;") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "dfi", "(I)Ls4c;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Item_getItemById"); }
     ids->Item_getItemById = (jmethodID)x;
     c = (jclass)ids->Vec3;
@@ -1049,385 +1049,385 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Vec3__init_"); }
     ids->Vec3__init_ = (jmethodID)x;
     c = (jclass)ids->ScorePlayerTeam;
-    x = c ? (*env)->GetFieldID(env, c, "Vbd", "Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "rBk", "Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ScorePlayerTeam_Ljava_lang_String_"); }
     ids->ScorePlayerTeam_Ljava_lang_String_ = (jfieldID)x;
     c = (jclass)ids->NetHandlerPlayClient;
-    x = c ? (*env)->GetFieldID(env, c, "Tfk", "Ljava/util/Map;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Nje", "Ljava/util/Map;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NetHandlerPlayClient_playerInfoMap"); }
     ids->NetHandlerPlayClient_playerInfoMap = (jfieldID)x;
     c = (jclass)ids->NetHandlerPlayClient;
-    x = c ? (*env)->GetFieldID(env, c, "ake", "Lqtl;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "UPd", "LAaf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NetHandlerPlayClient_netManager"); }
     ids->NetHandlerPlayClient_netManager = (jfieldID)x;
     c = (jclass)ids->IChatComponent;
-    x = c ? (*env)->GetMethodID(env, c, "nP", "()Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "B3c", "()Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("IChatComponent_getFormattedText"); }
     ids->IChatComponent_getFormattedText = (jmethodID)x;
     c = (jclass)ids->IChatComponent_Serializer;
-    x = c ? (*env)->GetStaticMethodID(env, c, "x1a", "(Ljava/lang/String;)Lrma;") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "pXk", "(Ljava/lang/String;)LUKk;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("IChatComponent_Serializer_jsonToComponent"); }
     ids->IChatComponent_Serializer_jsonToComponent = (jmethodID)x;
     c = (jclass)ids->Slot;
-    x = c ? (*env)->GetFieldID(env, c, "Bpm", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "YOm", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Slot_slotNumber"); }
     ids->Slot_slotNumber = (jfieldID)x;
     c = (jclass)ids->Slot;
-    x = c ? (*env)->GetMethodID(env, c, "T4n", "()Lawj;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Bph", "()LdFf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Slot_getStack"); }
     ids->Slot_getStack = (jmethodID)x;
     c = (jclass)ids->IInventory;
-    x = c ? (*env)->GetMethodID(env, c, "lzd", "(I)Lawj;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "fOk", "(I)LdFf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("IInventory_getStackInSlot"); }
     ids->IInventory_getStackInSlot = (jmethodID)x;
     c = (jclass)ids->NetworkManager;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "Lio/netty/channel/Channel;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Lio/netty/channel/Channel;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NetworkManager_Lio_netty_channel_Channel_"); }
     ids->NetworkManager_Lio_netty_channel_Channel_ = (jfieldID)x;
     c = (jclass)ids->NetworkManager;
-    x = c ? (*env)->GetMethodID(env, c, "Jjg", "(LUXm;)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "h5l", "(LTZn;)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NetworkManager_sendPacket"); }
     ids->NetworkManager_sendPacket                      = (jobject)x;  /* override */
     c = (jclass)ids->C03PacketPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "JU", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "hum", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C03PacketPlayer_moving"); }
     ids->C03PacketPlayer_moving = (jfieldID)x;
     c = (jclass)ids->C03PacketPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "Bdc", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Xil", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C03PacketPlayer_onGround"); }
     ids->C03PacketPlayer_onGround = (jfieldID)x;
     c = (jclass)ids->C03PacketPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "GJi", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "oxb", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C03PacketPlayer_a"); }
     ids->C03PacketPlayer_a = (jfieldID)x;
     c = (jclass)ids->C03PacketPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "MVa", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Vah", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C03PacketPlayer_b"); }
     ids->C03PacketPlayer_b = (jfieldID)x;
     c = (jclass)ids->C03PacketPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "cne", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "g6e", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C03PacketPlayer_c"); }
     ids->C03PacketPlayer_c = (jfieldID)x;
     c = (jclass)ids->C07PacketPlayerDigging;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LrPc$SZd;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Ljbe$dfi;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C07PacketPlayerDigging_status"); }
     ids->C07PacketPlayerDigging_status = (jfieldID)x;
     c = (jclass)ids->C08PacketPlayerBlockPlacement;
-    x = c ? (*env)->GetFieldID(env, c, "lzd", "Lawj;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "fOk", "LdFf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C08PacketPlayerBlockPlacement_stack"); }
     ids->C08PacketPlayerBlockPlacement_stack = (jfieldID)x;
     c = (jclass)ids->TileEntity;
-    x = c ? (*env)->GetFieldID(env, c, "T4n", "LqFb;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Bph", "LZKn;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("TileEntity_blockType"); }
     ids->TileEntity_blockType = (jfieldID)x;
     c = (jclass)ids->TileEntity;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "Ldij;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Luhk;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("TileEntity_pos"); }
     ids->TileEntity_pos = (jobject)x;
     c = (jclass)ids->S12PacketEntityVelocity;
-    x = c ? (*env)->GetFieldID(env, c, "Z_l", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "p7", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S12PacketEntityVelocity_entityID"); }
     ids->S12PacketEntityVelocity_entityID = (jfieldID)x;
     c = (jclass)ids->S12PacketEntityVelocity;
-    x = c ? (*env)->GetFieldID(env, c, "Ckn", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "HBm", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S12PacketEntityVelocity_motionX"); }
     ids->S12PacketEntityVelocity_motionX = (jfieldID)x;
     c = (jclass)ids->S12PacketEntityVelocity;
-    x = c ? (*env)->GetFieldID(env, c, "wwm", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "VAc", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S12PacketEntityVelocity_motionY"); }
     ids->S12PacketEntityVelocity_motionY = (jfieldID)x;
     c = (jclass)ids->S12PacketEntityVelocity;
-    x = c ? (*env)->GetFieldID(env, c, "Ngm", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "hik", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S12PacketEntityVelocity_motionZ"); }
     ids->S12PacketEntityVelocity_motionZ = (jfieldID)x;
     ids->RenderManager_instance                         = 0;  /* override: no such member */
     c = (jclass)ids->RenderManager;
-    x = c ? (*env)->GetFieldID(env, c, "fUh", "F") : 0;   // playerViewY (yaw)
+    x = c ? (*env)->GetFieldID(env, c, "yWf", "F") : 0;   // playerViewY (yaw)
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderManager_playerViewY"); }
     ids->RenderManager_playerViewY = (jfieldID)x;
     c = (jclass)ids->RenderManager;
-    x = c ? (*env)->GetFieldID(env, c, "f7n", "LBeg;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "s5c", "Lo_g;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderManager_textRenderer"); }
     ids->RenderManager_textRenderer = (jfieldID)x;
     c = (jclass)ids->S14PacketEntity;
-    x = c ? (*env)->GetFieldID(env, c, "JS", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "F9b", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S14PacketEntity_entityId"); }
     ids->S14PacketEntity_entityId = (jfieldID)x;
     c = (jclass)ids->S14PacketEntity;
-    x = c ? (*env)->GetFieldID(env, c, "DYd", "B") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pW", "B") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S14PacketEntity_posX"); }
     ids->S14PacketEntity_posX = (jfieldID)x;
     c = (jclass)ids->S14PacketEntity;
-    x = c ? (*env)->GetFieldID(env, c, "URk", "B") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "aHj", "B") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S14PacketEntity_posY"); }
     ids->S14PacketEntity_posY = (jfieldID)x;
     c = (jclass)ids->S14PacketEntity;
-    x = c ? (*env)->GetFieldID(env, c, "NSa", "B") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "hfb", "B") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S14PacketEntity_posZ"); }
     ids->S14PacketEntity_posZ = (jfieldID)x;
     c = (jclass)ids->S14PacketEntity;
-    x = c ? (*env)->GetFieldID(env, c, "MVa", "B") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "e3k", "B") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S14PacketEntity_yaw"); }
     ids->S14PacketEntity_yaw = (jfieldID)x;
     c = (jclass)ids->S14PacketEntity;
-    x = c ? (*env)->GetFieldID(env, c, "cne", "B") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Ctn", "B") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S14PacketEntity_pitch"); }
     ids->S14PacketEntity_pitch = (jfieldID)x;
     c = (jclass)ids->S14PacketEntity;
-    x = c ? (*env)->GetFieldID(env, c, "qil", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "cko", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S14PacketEntity_g"); }
     ids->S14PacketEntity_g = (jfieldID)x;
     c = (jclass)ids->S18PacketEntityTeleport;
-    x = c ? (*env)->GetFieldID(env, c, "JS", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "F9b", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S18PacketEntityTeleport_entityId"); }
     ids->S18PacketEntityTeleport_entityId = (jfieldID)x;
     c = (jclass)ids->S18PacketEntityTeleport;
-    x = c ? (*env)->GetFieldID(env, c, "Hfe", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "b0h", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S18PacketEntityTeleport_posX"); }
     ids->S18PacketEntityTeleport_posX = (jfieldID)x;
     c = (jclass)ids->S18PacketEntityTeleport;
-    x = c ? (*env)->GetFieldID(env, c, "p7h", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "iyb", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S18PacketEntityTeleport_posY"); }
     ids->S18PacketEntityTeleport_posY = (jfieldID)x;
     c = (jclass)ids->S18PacketEntityTeleport;
-    x = c ? (*env)->GetFieldID(env, c, "Nfb", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "llk", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S18PacketEntityTeleport_posZ"); }
     ids->S18PacketEntityTeleport_posZ = (jfieldID)x;
     c = (jclass)ids->S18PacketEntityTeleport;
-    x = c ? (*env)->GetFieldID(env, c, "MVa", "B") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "e3k", "B") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S18PacketEntityTeleport_yaw"); }
     ids->S18PacketEntityTeleport_yaw = (jfieldID)x;
     c = (jclass)ids->S18PacketEntityTeleport;
-    x = c ? (*env)->GetFieldID(env, c, "cne", "B") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Ctn", "B") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S18PacketEntityTeleport_pitch"); }
     ids->S18PacketEntityTeleport_pitch = (jfieldID)x;
     c = (jclass)ids->S19PacketEntityStatus;
-    x = c ? (*env)->GetFieldID(env, c, "JS", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "F9b", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S19PacketEntityStatus_entityId"); }
     ids->S19PacketEntityStatus_entityId = (jfieldID)x;
     c = (jclass)ids->EntityOtherPlayerMP;
-    x = c ? (*env)->GetFieldID(env, c, "Ido", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "T6f", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityOtherPlayerMP_otherPlayerMPPosRotationIncrements"); }
     ids->EntityOtherPlayerMP_otherPlayerMPPosRotationIncrements = (jfieldID)x;
     c = (jclass)ids->EntityOtherPlayerMP;
-    x = c ? (*env)->GetFieldID(env, c, "rug", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "m_h", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityOtherPlayerMP_otherPlayerMPX"); }
     ids->EntityOtherPlayerMP_otherPlayerMPX = (jfieldID)x;
     c = (jclass)ids->EntityOtherPlayerMP;
-    x = c ? (*env)->GetFieldID(env, c, "sUb", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "CZi", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityOtherPlayerMP_otherPlayerMPY"); }
     ids->EntityOtherPlayerMP_otherPlayerMPY = (jfieldID)x;
     c = (jclass)ids->EntityOtherPlayerMP;
-    x = c ? (*env)->GetFieldID(env, c, "vg", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "tla", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityOtherPlayerMP_otherPlayerMPZ"); }
     ids->EntityOtherPlayerMP_otherPlayerMPZ = (jfieldID)x;
     c = (jclass)ids->EntityOtherPlayerMP;
-    x = c ? (*env)->GetFieldID(env, c, "US", "D") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Baj", "D") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityOtherPlayerMP_otherPlayerMPYaw"); }
     ids->EntityOtherPlayerMP_otherPlayerMPYaw = (jfieldID)x;
     c = (jclass)ids->EntityPlayerSP;
-    x = c ? (*env)->GetFieldID(env, c, "L0d", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pWn", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayerSP_renderArmYaw"); }
     ids->EntityPlayerSP_renderArmYaw = (jfieldID)x;
     c = (jclass)ids->EntityPlayerSP;
-    x = c ? (*env)->GetFieldID(env, c, "kab", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Xz", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayerSP_renderArmPitch"); }
     ids->EntityPlayerSP_renderArmPitch = (jfieldID)x;
     c = (jclass)ids->EntityPlayerSP;
-    x = c ? (*env)->GetFieldID(env, c, "Tqf", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "tVd", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayerSP_prevRenderArmYaw"); }
     ids->EntityPlayerSP_prevRenderArmYaw = (jfieldID)x;
     c = (jclass)ids->EntityPlayerSP;
-    x = c ? (*env)->GetFieldID(env, c, "qZf", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Y5e", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayerSP_prevRenderArmPitch"); }
     ids->EntityPlayerSP_prevRenderArmPitch = (jfieldID)x;
     c = (jclass)ids->EntityPlayerSP;
-    x = c ? (*env)->GetFieldID(env, c, "Sqg", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "U7f", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayerSP_timeInPortal"); }
     ids->EntityPlayerSP_timeInPortal = (jfieldID)x;
     c = (jclass)ids->EntityPlayerSP;
-    x = c ? (*env)->GetFieldID(env, c, "Gcl", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "SJg", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayerSP_prevTimeInPortal"); }
     ids->EntityPlayerSP_prevTimeInPortal = (jfieldID)x;
     c = (jclass)ids->EntityPlayerSP;
-    x = c ? (*env)->GetMethodID(env, c, "ake", "(Lrma;)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "UPd", "(LUKk;)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityPlayerSP_addChatMessage"); }
     ids->EntityPlayerSP_addChatMessage = (jmethodID)x;
     c = (jclass)ids->EntityRenderer;
-    x = c ? (*env)->GetMethodID(env, c, "hyd", "(F)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "tOe", "(F)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityRenderer_getMouseOver"); }
     ids->EntityRenderer_getMouseOver = (jmethodID)x;
     c = (jclass)ids->EntityRenderer;
-    x = c ? (*env)->GetMethodID(env, c, "lzd", "(FI)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "fOk", "(FI)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityRenderer_renderHand"); }
     ids->EntityRenderer_renderHand                      = (jmethodID)x;  /* override */
     c = (jclass)ids->EntityRenderer;
-    x = c ? (*env)->GetMethodID(env, c, "iva", "(FZ)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Dzd", "(FZ)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityRenderer_orientCamera"); }
     ids->EntityRenderer_orientCamera                    = (jmethodID)x;  /* override */
     c = (jclass)ids->EntityRenderer;
-    x = c ? (*env)->GetMethodID(env, c, "x1a", "(FZ)F") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "pXk", "(FZ)F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityRenderer_getFOVModifier"); }
     ids->EntityRenderer_getFOVModifier = (jmethodID)x;
     c = (jclass)ids->Framebuffer;
-    x = c ? (*env)->GetMethodID(env, c, "gLi", "(Z)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "ink", "(Z)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Framebuffer_bindFramebuffer"); }
     ids->Framebuffer_bindFramebuffer = (jmethodID)x;
     c = (jclass)ids->RenderGlobal;
-    x = c ? (*env)->GetFieldID(env, c, "twm", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "F_i", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderGlobal_displayListEntitiesDirty"); }
     ids->RenderGlobal_displayListEntitiesDirty = (jfieldID)x;
     c = (jclass)ids->ActiveRenderInfo;
-    x = c ? (*env)->GetStaticMethodID(env, c, "x1a", "(LvTh;Z)V") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "pXk", "(LNqd;Z)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ActiveRenderInfo_updateRenderInfo"); }
     ids->ActiveRenderInfo_updateRenderInfo = (jmethodID)x;
     c = (jclass)ids->RendererLivingEntity;
-    x = c ? (*env)->GetMethodID(env, c, "x1a", "(LGTh;DDD)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "pXk", "(Lhxf;DDD)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RendererLivingEntity_func_177067_a"); }
     ids->RendererLivingEntity_func_177067_a             = (jmethodID)x;  /* override */
     c = (jclass)ids->FontRenderer;
-    x = c ? (*env)->GetMethodID(env, c, "TVj", "(Ljava/lang/String;)I") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Vah", "(Ljava/lang/String;)I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("FontRenderer_getStringWidth"); }
     ids->FontRenderer_getStringWidth = (jmethodID)x;
     c = (jclass)ids->FontRenderer;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(Ljava/lang/String;FFIZ)I") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Ljava/lang/String;FFIZ)I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("FontRenderer_drawString"); }
     ids->FontRenderer_drawString = (jobject)x;
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "r5e", "()V") : 0;   /* Qp.aB -> rH -> glEnable(GL_BLEND) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "SSa", "()V") : 0;   /* Qp.aB -> rH -> glEnable(GL_BLEND) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_enableBlend"); }
     ids->GlStateManager_enableBlend                     = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "soe", "()V") : 0;   /* Qp.aC -> rG -> glDisable(GL_BLEND) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "sBa", "()V") : 0;   /* Qp.aC -> rG -> glDisable(GL_BLEND) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_disableBlend"); }
     ids->GlStateManager_disableBlend                    = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "Ohf", "()V") : 0;   /* Qp.aH -> rH -> glEnable(GL_DEPTH_TEST) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "xsa", "()V") : 0;   /* Qp.aH -> rH -> glEnable(GL_DEPTH_TEST) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_enableDepth"); }
     ids->GlStateManager_enableDepth                     = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "uxk", "()V") : 0;   /* Qp.aI -> rG -> glDisable(GL_DEPTH_TEST) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "sdn", "()V") : 0;   /* Qp.aI -> rG -> glDisable(GL_DEPTH_TEST) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_disableDepth"); }
     ids->GlStateManager_disableDepth                    = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "Hnk", "()V") : 0;   /* Qp.rn -> rH -> glEnable(GL_LIGHTING) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "ilo", "()V") : 0;   /* Qp.rn -> rH -> glEnable(GL_LIGHTING) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_enableLighting"); }
     ids->GlStateManager_enableLighting                  = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "ytd", "()V") : 0;   /* Qp.ro -> rG -> glDisable(GL_LIGHTING) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "EGd", "()V") : 0;   /* Qp.ro -> rG -> glDisable(GL_LIGHTING) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_disableLighting"); }
     ids->GlStateManager_disableLighting                 = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "Nrb", "()V") : 0;   /* Qp.az -> rH -> glEnable(GL_TEXTURE_2D) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "hYi", "()V") : 0;   /* Qp.az -> rH -> glEnable(GL_TEXTURE_2D) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_enableTexture2D"); }
     ids->GlStateManager_enableTexture2D                 = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "TCn", "()V") : 0;   /* Qp.aA -> rG -> glDisable(GL_TEXTURE_2D) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "tKc", "()V") : 0;   /* Qp.aA -> rG -> glDisable(GL_TEXTURE_2D) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_disableTexture2D"); }
     ids->GlStateManager_disableTexture2D                = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "lxl", "()V") : 0;   /* Qp.aF -> rH -> glEnable(GL_CULL_FACE) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "vle", "()V") : 0;   /* Qp.aF -> rH -> glEnable(GL_CULL_FACE) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_enableCull"); }
     ids->GlStateManager_enableCull                      = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "VT", "()V") : 0;   /* Qp.aG -> rG -> glDisable(GL_CULL_FACE) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "bLf", "()V") : 0;   /* Qp.aG -> rG -> glDisable(GL_CULL_FACE) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_disableCull"); }
     ids->GlStateManager_disableCull                     = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "KAa", "()V") : 0;   /* Qp.aD -> rH -> glEnable(GL_ALPHA_TEST) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "XHj", "()V") : 0;   /* Qp.aD -> rH -> glEnable(GL_ALPHA_TEST) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_enableAlpha"); }
     ids->GlStateManager_enableAlpha                     = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "ohc", "()V") : 0;   /* Qp.aE -> rG -> glDisable(GL_ALPHA_TEST) */
+    x = c ? (*env)->GetStaticMethodID(env, c, "Pbb", "()V") : 0;   /* Qp.aE -> rG -> glDisable(GL_ALPHA_TEST) */
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_disableAlpha"); }
     ids->GlStateManager_disableAlpha                    = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "x1a", "(II)V") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "pXk", "(II)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_blendFunc"); }
     ids->GlStateManager_blendFunc                       = (jmethodID)x;  /* override */
     c = (jclass)ids->GlStateManager;
-    x = c ? (*env)->GetStaticMethodID(env, c, "x1a", "(FFFF)V") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "pXk", "(FFFF)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GlStateManager_color"); }
     ids->GlStateManager_color                           = (jmethodID)x;  /* override */
     c = (jclass)ids->C0BPacketEntityAction;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LQge$SZd;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LLGe$dfi;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C0BPacketEntityAction_Lis_a_"); }
     ids->C0BPacketEntityAction_Lis_a_ = (jfieldID)x;
     c = (jclass)ids->S27PacketExplosion;
-    x = c ? (*env)->GetFieldID(env, c, "c7k", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "P1l", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S27PacketExplosion_f"); }
     ids->S27PacketExplosion_f = (jfieldID)x;
     c = (jclass)ids->S27PacketExplosion;
-    x = c ? (*env)->GetFieldID(env, c, "sxn", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "xZ", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S27PacketExplosion_g"); }
     ids->S27PacketExplosion_g = (jfieldID)x;
     c = (jclass)ids->S27PacketExplosion;
-    x = c ? (*env)->GetFieldID(env, c, "aUg", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "VH", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S27PacketExplosion_h"); }
     ids->S27PacketExplosion_h = (jfieldID)x;
     c = (jclass)ids->Potion;
-    x = c ? (*env)->GetStaticFieldID(env, c, "SZd", "[LJ3n;") : 0;
+    x = c ? (*env)->GetStaticFieldID(env, c, "dfi", "[Lcpn;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Potion_potionTypes"); }
     ids->Potion_potionTypes = (jfieldID)x;
     c = (jclass)ids->RenderPlayer;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(LYDc;DDDFF)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(LNQf;DDDFF)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderPlayer__L_s_DDDFF_V"); }
     ids->RenderPlayer__L_s_DDDFF_V                      = (jmethodID)x;  /* override */
     c = (jclass)ids->RenderItem;
-    x = c ? (*env)->GetFieldID(env, c, "ivg", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "TVn", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderItem_zLevel"); }
     ids->RenderItem_zLevel = (jfieldID)x;
     c = (jclass)ids->RenderItem;
-    x = c ? (*env)->GetMethodID(env, c, "T4n", "(Lawj;II)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Bph", "(LdFf;II)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderItem__init_"); }
     ids->RenderItem__init_ = (jmethodID)x;
     ids->RenderItem_init                                = 0;  /* override: no such member */
     c = (jclass)ids->RenderHelper;
-    x = c ? (*env)->GetStaticMethodID(env, c, "FIk", "()V") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "cko", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderHelper_enableStandardItemLighting"); }
     ids->RenderHelper_enableStandardItemLighting = (jmethodID)x;
     c = (jclass)ids->RenderHelper;
-    x = c ? (*env)->GetStaticMethodID(env, c, "fOb", "()V") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "hgk", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderHelper_disableStandardItemLighting"); }
     ids->RenderHelper_disableStandardItemLighting = (jmethodID)x;
     c = (jclass)ids->EntityList;
-    x = c ? (*env)->GetStaticMethodID(env, c, "T4n", "(Lsyj;)I") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "Bph", "(LT8n;)I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityList_getEntityID"); }
     ids->EntityList_getEntityID = (jmethodID)x;
     c = (jclass)ids->Chunk;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "[LIIh;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "[Lxve;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Chunk_storageArrays"); }
     ids->Chunk_storageArrays = (jfieldID)x;
     c = (jclass)ids->Chunk;
-    x = c ? (*env)->GetFieldID(env, c, "tm", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Pwn", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Chunk_xPosition"); }
     ids->Chunk_xPosition = (jfieldID)x;
     c = (jclass)ids->Chunk;
-    x = c ? (*env)->GetFieldID(env, c, "Rdi", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "rIi", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("Chunk_zPosition"); }
     ids->Chunk_zPosition = (jfieldID)x;
     c = (jclass)ids->ChunkProviderClient;
-    x = c ? (*env)->GetFieldID(env, c, "d9m", "Ljava/util/List;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "fik", "Ljava/util/List;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ChunkProviderClient_chunkMapping"); }
     ids->ChunkProviderClient_chunkMapping = (jfieldID)x;
     c = (jclass)ids->ChunkProviderClient;
-    x = c ? (*env)->GetMethodID(env, c, "G_l", "(II)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "Z6n", "(II)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ChunkProviderClient_unloadChunk"); }
     ids->ChunkProviderClient_unloadChunk = (jmethodID)x;
     c = (jclass)ids->EntityItem;
-    x = c ? (*env)->GetMethodID(env, c, "f7n", "()Lawj;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "s5c", "()LdFf;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityItem_getEntityItem"); }
     ids->EntityItem_getEntityItem = (jmethodID)x;
     c = (jclass)ids->EntityItem;
-    x = c ? (*env)->GetMethodID(env, c, "fv", "()V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "eoo", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityItem_searchForOtherItemsNearby"); }
     ids->EntityItem_searchForOtherItemsNearby           = (jmethodID)x;  /* override */
     c = (jclass)ids->S3FPacketCustomPayload;
-    x = c ? (*env)->GetFieldID(env, c, "m1e", "Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "BMl", "Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S3FPacketCustomPayload_Ljava_lang_String_"); }
     ids->S3FPacketCustomPayload_Ljava_lang_String_ = (jfieldID)x;
     c = (jclass)ids->S3FPacketCustomPayload;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LZHh;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LHCl;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("S3FPacketCustomPayload_data"); }
     ids->S3FPacketCustomPayload_data = (jfieldID)x;
     c = (jclass)ids->PacketBuffer;
@@ -1455,59 +1455,59 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ChatComponentText__init_"); }
     ids->ChatComponentText__init_ = (jmethodID)x;
     c = (jclass)ids->PlayerControllerMP;
-    x = c ? (*env)->GetFieldID(env, c, "Tlh", "F") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "ysg", "F") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("PlayerControllerMP_curBlockDamageMP"); }
     ids->PlayerControllerMP_curBlockDamageMP = (jfieldID)x;
     c = (jclass)ids->PlayerControllerMP;
-    x = c ? (*env)->GetFieldID(env, c, "vqe", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "nFi", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("PlayerControllerMP_blockHitDelay"); }
     ids->PlayerControllerMP_blockHitDelay = (jfieldID)x;
     c = (jclass)ids->PlayerControllerMP;
-    x = c ? (*env)->GetFieldID(env, c, "G7", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "A1i", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("PlayerControllerMP_isHittingBlock"); }
     ids->PlayerControllerMP_isHittingBlock = (jfieldID)x;
     c = (jclass)ids->PlayerControllerMP;
-    x = c ? (*env)->GetMethodID(env, c, "HRj", "()V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "ptj", "()V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("PlayerControllerMP_updateController"); }
     ids->PlayerControllerMP_updateController = (jmethodID)x;
     c = (jclass)ids->NBTTagList;
-    x = c ? (*env)->GetMethodID(env, c, "O4j", "()I") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "tod", "()I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NBTTagList_tagCount"); }
     ids->NBTTagList_tagCount = (jmethodID)x;
     c = (jclass)ids->NBTTagList;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(I)LWpi;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(I)Lven;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NBTTagList_getCompoundTagAt"); }
     ids->NBTTagList_getCompoundTagAt = (jmethodID)x;
     c = (jclass)ids->NBTTagCompound;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(Ljava/lang/String;)S") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Ljava/lang/String;)S") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NBTTagCompound_getShort"); }
     ids->NBTTagCompound_getShort = (jmethodID)x;
     c = (jclass)ids->EntityArrow;
-    x = c ? (*env)->GetFieldID(env, c, "cYe", "Z") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "AAe", "Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityArrow_inGround"); }
     ids->EntityArrow_inGround = (jfieldID)x;
     c = (jclass)ids->PotionEffect;
-    x = c ? (*env)->GetFieldID(env, c, "Xbd", "I") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "eBn", "I") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("PotionEffect_duration"); }
     ids->PotionEffect_duration = (jfieldID)x;
     c = (jclass)ids->NetworkPlayerInfo;
-    x = c ? (*env)->GetFieldID(env, c, "Ipj", "Lrma;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "alc", "LUKk;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NetworkPlayerInfo_displayName"); }
     ids->NetworkPlayerInfo_displayName = (jfieldID)x;
     c = (jclass)ids->NetworkPlayerInfo;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "()LJ2g;") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "()Lmpa;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("NetworkPlayerInfo_getPlayerTeam"); }
     ids->NetworkPlayerInfo_getPlayerTeam = (jmethodID)x;
     c = (jclass)ids->C16PacketClientStatus;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LVhc$SZd;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "Lbme$dfi;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C16PacketClientStatus_status"); }
     ids->C16PacketClientStatus_status = (jfieldID)x;
     c = (jclass)ids->C16PacketClientStatus;
-    x = c ? (*env)->GetMethodID(env, c, "<init>", "(LVhc$SZd;)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "<init>", "(Lbme$dfi;)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C16PacketClientStatus_init"); }
     ids->C16PacketClientStatus_init                     = (jobject)x;  /* override */
     c = (jclass)ids->C16PacketClientStatus_EnumState;
-    x = c ? (*env)->GetStaticFieldID(env, c, "Jjg", "LVhc$SZd;") : 0;
+    x = c ? (*env)->GetStaticFieldID(env, c, "h5l", "Lbme$dfi;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C16PacketClientStatus_EnumState_openInventory"); }
     ids->C16PacketClientStatus_EnumState_openInventory  = (jobject)x;  /* override */
     c = (jclass)ids->c;
@@ -1515,45 +1515,45 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
     if (!x) { (*env)->ExceptionClear(env); phx_miss("c__init_"); }
     ids->c__init_ = (jmethodID)x;
     c = (jclass)ids->ContainerPlayer;
-    x = c ? (*env)->GetFieldID(env, c, "x1a", "LQDg;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "pXk", "Liwc;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ContainerPlayer_craftMatrix"); }
     ids->ContainerPlayer_craftMatrix = (jfieldID)x;
     ids->GuiScreen_keyTyped                             = 0;  /* unresolved: not-found */
     c = (jclass)ids->GuiChest;
-    x = c ? (*env)->GetFieldID(env, c, "ake", "Lwsm;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "UPd", "LpSc;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("GuiChest_lowerChestInventory"); }
     ids->GuiChest_lowerChestInventory                   = (jfieldID)x;  /* override */
     c = (jclass)ids->InventoryBasic;
-    x = c ? (*env)->GetFieldID(env, c, "zwh", "Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "Zhb", "Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("InventoryBasic_Ljava_lang_String_"); }
     ids->InventoryBasic_Ljava_lang_String_ = (jfieldID)x;
     c = (jclass)ids->StatCollector;
-    x = c ? (*env)->GetStaticMethodID(env, c, "oIj", "(Ljava/lang/String;)Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetStaticMethodID(env, c, "L2i", "(Ljava/lang/String;)Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("StatCollector_translateToLocal"); }
     ids->StatCollector_translateToLocal = (jmethodID)x;
     c = (jclass)ids->C01PacketChatMessage;
-    x = c ? (*env)->GetFieldID(env, c, "SUb", "Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "WIc", "Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C01PacketChatMessage_Ljava_lang_String_"); }
     ids->C01PacketChatMessage_Ljava_lang_String_ = (jfieldID)x;
     c = (jclass)ids->C14PacketTabComplete;
-    x = c ? (*env)->GetFieldID(env, c, "SUb", "Ljava/lang/String;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "WIc", "Ljava/lang/String;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("C14PacketTabComplete_Ljava_lang_String_"); }
     ids->C14PacketTabComplete_Ljava_lang_String_ = (jfieldID)x;
 
     /* ExtendedBlockStorage block states: Phoenix replaces vanilla byte[4096] blockLSBArray
        with char[4096] "g" of 16-bit (blockId << 4 | meta) state ids. Block search reads it. */
     c = (jclass)ids->ExtendedBlockStorage;
-    x = c ? (*env)->GetFieldID(env, c, "f7n", "[C") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "s5c", "[C") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("ExtendedBlockStorage_blockLSBArray"); }
     ids->ExtendedBlockStorage_blockLSBArray = (void *)x;
 
     /* ---- hand-mapped string ids used by the class hooks ---- */
-    ids->RendererLivingEntity_renderNameMethodName = (void *)"x1a";
-    ids->RendererLivingEntity_renderNameMethodSignature = (void *)"(LGTh;DDD)V";
-    ids->RendererLivingEntity_canRenderNameMethodName = (void *)"SZd";
-    ids->RendererLivingEntity_canRenderNameMethodSignature = (void *)"(LGTh;)Z";
-    ids->RendererLivingEntity_doRenderMethodName = (void *)"SZd";
-    ids->RendererLivingEntity_doRenderMethodSignature = (void *)"(LGTh;DDDFF)V";
+    ids->RendererLivingEntity_renderNameMethodName = (void *)"pXk";
+    ids->RendererLivingEntity_renderNameMethodSignature = (void *)"(Lhxf;DDD)V";
+    ids->RendererLivingEntity_canRenderNameMethodName = (void *)"dfi";
+    ids->RendererLivingEntity_canRenderNameMethodSignature = (void *)"(Lhxf;)Z";
+    ids->RendererLivingEntity_doRenderMethodName = (void *)"dfi";
+    ids->RendererLivingEntity_doRenderMethodSignature = (void *)"(Lhxf;DDDFF)V";
     ids->RenderArrow_doRenderMethodName = (void *)"uMf";
     ids->RenderArrow_doRenderMethodSignature = (void *)"(Lyng;DDDFF)V";
 
@@ -1561,15 +1561,15 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
        A null jfieldID/jmethodID/jclass reaches jvm.dll as a null dereference, which kills the client the
        first time a module touches it. These are resolved here by their Phoenix names. */
     c = (jclass)ids->RendererLivingEntity;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(LGTh;)Z") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Lhxf;)Z") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RendererLivingEntity_canRenderName"); }
     ids->RendererLivingEntity_canRenderName = (jmethodID)x;
     c = (jclass)ids->RenderManager;
-    x = c ? (*env)->GetFieldID(env, c, "V4j", "F") : 0;   // playerViewX (pitch)
+    x = c ? (*env)->GetFieldID(env, c, "WPc", "F") : 0;   // playerViewX (pitch)
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderManager_playerViewX"); }
     ids->RenderManager_playerViewX = (jfieldID)x;
     c = (jclass)ids->RenderManager;
-    x = c ? (*env)->GetFieldID(env, c, "fUh", "F") : 0;   // playerViewY (yaw)
+    x = c ? (*env)->GetFieldID(env, c, "yWf", "F") : 0;   // playerViewY (yaw)
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderManager_playerViewY_pD"); }
     ids->RenderManager_playerViewY = (jfieldID)x;
 
@@ -1577,34 +1577,34 @@ extern "C" int load_all_jni_ids_phoenix(JIds *ids, JLoad *l) {
        The vanilla spelling typeOfHit does not exist in the rewritten client, and without
        this slot GetObjectField ran with a null jfieldID. */
     c = (jclass)ids->MovingObjectPosition;
-    x = c ? (*env)->GetFieldID(env, c, "SZd", "LVRc$SZd;") : 0;
+    x = c ? (*env)->GetFieldID(env, c, "dfi", "LQpa$dfi;") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("MovingObjectPosition_typeOfHit"); }
     ids->MovingObjectPosition_typeOfHit = (jfieldID)x;
 
     /* EntityRenderer.updateCameraAndRender(float,long): descriptor unchanged in Phoenix (PW.a). */
     c = (jclass)ids->EntityRenderer;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(IFJ)V") : 0;
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(IFJ)V") : 0;
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityRenderer_updateCameraAndRender"); }
     ids->EntityRenderer_updateCameraAndRender = (void *)x;
     /* ids that exist in jids.h / the base loader but had no request row for the generated table. */
-    c = find_class(l->loader, env, "Rrg");
+    c = find_class(l->loader, env, "gfl");
     if (c) c = (jclass)(*env)->NewGlobalRef(env, (jobject)c);
     ids->S2APacketParticles = c;
     if (!c) phx_miss("S2APacketParticles");
     c = (jclass)ids->EntityLivingBase;
-    x = c ? (*env)->GetMethodID(env, c, "x1a", "(F)Lhul;") : 0;   // getPositionEyes(partialTicks): Xw.a(F) is getLook, Xn.b(F) is eyes
+    x = c ? (*env)->GetMethodID(env, c, "pXk", "(F)Lkxg;") : 0;   // getPositionEyes(partialTicks): Xw.a(F) is getLook, Xn.b(F) is eyes
     if (!x) { (*env)->ExceptionClear(env); phx_miss("EntityLivingBase_getPosition"); }
     ids->EntityLivingBase_getPosition = (jmethodID)x;
     c = (jclass)ids->MovingObjectPosition;
-    x = c ? (*env)->GetMethodID(env, c, "<init>", "(Lsyj;Lhul;)V") : 0;   // MovingObjectPosition(Entity, Vec3)
+    x = c ? (*env)->GetMethodID(env, c, "<init>", "(LT8n;Lkxg;)V") : 0;   // MovingObjectPosition(Entity, Vec3)
     if (!x) { (*env)->ExceptionClear(env); phx_miss("MovingObjectPosition__init_"); }
     ids->MovingObjectPosition__init_ = (jmethodID)x;
     c = (jclass)ids->RendererLivingEntity;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(LGTh;DDDFF)V") : 0;   // real doRender (not the synthetic (LXn;) bridge, which virtual-dispatches back into RenderPlayer)
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Lhxf;DDDFF)V") : 0;   // real doRender (not the synthetic (LXn;) bridge, which virtual-dispatches back into RenderPlayer)
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RendererLivingEntity___2"); }
     ids->RendererLivingEntity___2 = (jmethodID)x;
     c = (jclass)ids->RenderItem;
-    x = c ? (*env)->GetMethodID(env, c, "SZd", "(LBeg;Lawj;IILjava/lang/String;)V") : 0;   // renderItemOverlayIntoGUI
+    x = c ? (*env)->GetMethodID(env, c, "dfi", "(Lo_g;LdFf;IILjava/lang/String;)V") : 0;   // renderItemOverlayIntoGUI
     if (!x) { (*env)->ExceptionClear(env); phx_miss("RenderItem_renderItemOverlayIntoGUI"); }
     ids->RenderItem_renderItemOverlayIntoGUI = (jmethodID)x;
     /* ---- which ids are still null after this pass (bring-up diagnostic) ---- */

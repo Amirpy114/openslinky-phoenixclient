@@ -393,7 +393,7 @@ extern "C" void hook_window_update(JNIEnv *env, jclass, jobject window) {
     if (!swap_buffers) {
         jclass cls = (*env)->GetObjectClass(env, window);
         if (!cls) return;
-        swap_buffers = (*env)->GetMethodID(env, cls, "P4a", "()V");
+        swap_buffers = (*env)->GetMethodID(env, cls, "VOj", "()V");
         (*env)->DeleteLocalRef(env, cls);
         if (!swap_buffers) { (*env)->ExceptionClear(env); return; }
     }

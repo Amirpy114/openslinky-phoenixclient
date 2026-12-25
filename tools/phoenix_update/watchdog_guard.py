@@ -628,6 +628,14 @@ def diff_rules(old, new):
         nc = (new.get('classes') or {}).get(k)
         if oc != nc:
             out.append('classes.%s: %r -> %r' % (k, oc, nc))
+    od = old.get('decoder') or {}
+    nd = new.get('decoder') or {}
+    if od.get('class') != nd.get('class') or od.get('method') != nd.get('method'):
+        out.append('decoder: %r.%r -> %r.%r' % (od.get('class'), od.get('method'),
+                                                 nd.get('class'), nd.get('method')))
+    if od.get('key') != nd.get('key'):
+        out.append('decoder key: %d -> %d bytes' % (len(od.get('key') or []),
+                                                   len(nd.get('key') or [])))
     osigs = list(old.get('signatures') or [])
     nsigs = list(new.get('signatures') or [])
     added = [s for s in nsigs if s not in osigs]

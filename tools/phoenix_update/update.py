@@ -13,18 +13,20 @@ shipped phx_overlay.dll / sources were built for.  When the jar changed it
   3. remaps classes / methods / fields from the baseline snapshot,
   4. rewrites the loader, the variant-2 hook tables and the bridge lines,
   5. verifies every translated lookup and hook site against the new jar,
-  6. rebuilds the DLL (protected release build when configured) and sanitizes
-     rdata.s with the planned watchdog renames,
-  7. verifies the built overlay against every watchdog rule (deploy file name,
+  6. inside one FileTransaction backup: writes the translated sources,
+     sanitizes/polymorphs rdata.s, refreshes the content marker header,
+     baseline snapshot, watchdog.json and the versioned mappings.json registry,
+  7. rebuilds the DLL (protected release build when configured) and verifies
+     the built overlay against every watchdog rule (deploy file name,
      PE sections, known-file hash, decrypted-image signature scan); on a
-     conflict it rolls back and keeps the existing DLL,
-  8. deploys it as phx_overlay.dll (or a marker-safe fallback name recorded in
-     overlay_name.txt) next to the launcher,
-  9. stores the new jar as the baseline and the new rules in watchdog.json,
- 10. rebuilds the standalone SlinkyPhoenix.exe with the freshly built DLL and
-     the new baseline embedded (or writes SlinkyPhoenix.exe.new beside a
-     running copy, which the app swaps in and relaunches), refreshes the
-     deployed update tools, and refreshes the portable zip when present.
+     conflict every file above is rolled back and the existing DLL is kept,
+  8. commits the transaction and deploys the DLL as phx_overlay.dll (or a
+     marker-safe fallback name recorded in overlay_name.txt) next to the launcher,
+  9. rebuilds the standalone SlinkyPhoenix.exe with the freshly built DLL,
+     baseline and mapping registry embedded (or writes SlinkyPhoenix.exe.new
+     beside a running copy, which the app swaps in and relaunches), refreshes
+     the deployed update tools, and refreshes the portable zip when present.
+     Every outcome is recorded in mapping_state.json in the state directory.
 
 The standalone app itself runs this pipeline automatically before launching
 the game whenever the installed Phoenix client.jar no longer matches the
@@ -34,10 +36,12 @@ If anything fails the sources are rolled back and the existing DLL stays in
 place, so the game can still be started (with a warning in the update log).
 
 Exit codes: 0 = up to date or updated, 10 = --check found an update pending,
-1 = update failed.
+3 = unsupported Minecraft/loader version (fail gracefully, existing DLL kept),
+1 = update failed (sources/baseline rolled back, existing DLL kept).
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import shutil
@@ -51,6 +55,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import make_baseline as mb  # noqa: E402
+import mappings  # noqa: E402
 import polymorph  # noqa: E402
 import remap  # noqa: E402
 import watchdog_guard as wg  # noqa: E402
@@ -359,7 +364,7 @@ def _copy_resilient(src, dst, log, label='copy'):
 
 
 def _build_app_binary(source_root, log, dll_path, timeout=600):
-    """Rebuild app/SlinkyPhoenix.exe with dll_path and baseline.json embedded."""
+    """Rebuild app/SlinkyPhoenix.exe with dll_path, baseline and mappings embedded."""
     app_dir = os.path.join(source_root, 'app')
     cmd_path = os.path.join(app_dir, 'build.cmd')
     cs_path = os.path.join(app_dir, 'SlinkyPhoenix.cs')
@@ -369,6 +374,13 @@ def _build_app_binary(source_root, log, dll_path, timeout=600):
     if not dll_path or not os.path.isfile(dll_path):
         log('app build skipped: built DLL missing')
         return None
+    src_update_dir = os.path.join(source_root, 'tools', 'phoenix_update')
+    if os.path.isfile(os.path.join(src_update_dir, 'baseline.json')):
+        try:
+            mappings.ensure_registry(src_update_dir)
+        except Exception as e:
+            log('app build skipped: mapping registry unusable in %s: %s' % (src_update_dir, e))
+            return None
     out = os.path.join(app_dir, 'SlinkyPhoenix.build.exe')
     try:
         if os.path.isfile(out):
@@ -525,6 +537,72 @@ def _restore_backup(source_root, backup_dir, files, remove_missing=None):
             pass
 
 
+class FileTransaction:
+    """Back up a set of files before a multi-file update and restore them on failure.
+
+    Every file in the update (translated sources, Bridge metadata, rdata
+    sanitization/polymorph, baseline snapshot, watchdog rules and the mapping
+    registry) is covered by one transaction, so any exception or failed
+    verification leaves the tree byte-for-byte as it was.  Files that did not
+    exist before the transaction are removed again on rollback.
+    """
+
+    def __init__(self, source_root, backup_dir, files):
+        self.source_root = os.path.abspath(source_root)
+        self.backup_dir = os.path.abspath(backup_dir)
+        self.files = []
+        seen = set()
+        for f in files:
+            n = os.path.abspath(f)
+            if n not in seen:
+                seen.add(n)
+                self.files.append(n)
+        self.missing_before = set()
+        self.active = False
+        self.committed = False
+
+    def _rel(self, path):
+        rel = os.path.relpath(path, self.source_root)
+        if os.path.isabs(rel) or rel.startswith('..'):
+            digest = hashlib.sha1(path.encode('utf-8', 'replace')).hexdigest()[:12]
+            rel = os.path.join('_external', digest + '_' + os.path.basename(path))
+        return rel
+
+    def begin(self):
+        for f in self.files:
+            dst = os.path.join(self.backup_dir, self._rel(f))
+            if os.path.isfile(f):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(f, dst)
+            else:
+                self.missing_before.add(f)
+        self.active = True
+        return self
+
+    def rollback(self, log=None):
+        if not self.active:
+            return True
+        ok = True
+        for f in self.files:
+            src = os.path.join(self.backup_dir, self._rel(f))
+            try:
+                if os.path.isfile(src):
+                    os.makedirs(os.path.dirname(f), exist_ok=True)
+                    shutil.copy2(src, f)
+                elif f in self.missing_before and os.path.isfile(f):
+                    os.remove(f)
+            except Exception as e:
+                ok = False
+                if log:
+                    log('rollback: could not restore %s: %s' % (f, e))
+        self.active = False
+        return ok
+
+    def commit(self):
+        self.active = False
+        self.committed = True
+
+
 def summarize_problems(probs, limit=40):
     out = []
     for p in probs[:limit]:
@@ -543,27 +621,65 @@ def run(args, log):
     base_dat = os.path.join(update_dir, 'baseline.dat.gz')
     if not os.path.isfile(base_dat):
         log('baseline.dat.gz missing in %s' % update_dir)
+        mappings.record_state('error', 'baseline.dat.gz missing in %s' % update_dir)
         return 1
 
     jar_path = args.jar or mb.find_phoenix_jar()
     if not jar_path or not os.path.isfile(jar_path):
         log('Phoenix client.jar not found; skipping update check')
+        mappings.record_state('missing', 'Phoenix client.jar not found')
         return 0
     digest = mb.sha256_file(jar_path)
     meta = remap.load_baseline_meta(base_json)
     old_digest = meta.get('jar_sha256', '')
     old_label = meta.get('label', '')
+
+    # ---- version detection + versioned mapping selection ----
+    try:
+        registry, reg_changed = mappings.ensure_registry(update_dir)
+        if reg_changed:
+            log('mapping registry synced from baseline.json (%s)' % mappings.REGISTRY_NAME)
+    except Exception as e:
+        log('mapping registry unusable: %s' % e)
+        mappings.record_state('error', 'mapping registry unusable: %s' % e)
+        return 1
+    detection = mappings.detect_installation(jar_path=jar_path, digest=digest)
+    sel = mappings.select_mapping(registry, detection, update_dir)
+    if sel['status'] == 'unsupported':
+        log('UNSUPPORTED GAME VERSION: %s; existing DLL/sources left untouched' % sel['reason'])
+        mappings.record_state('unsupported', sel['reason'], detection=detection, entry=sel.get('entry'))
+        return mappings.EXIT_UNSUPPORTED
+    if sel['status'] == 'error':
+        log('mapping resolution failed: %s; existing DLL/sources left untouched' % sel['reason'])
+        mappings.record_state('error', sel['reason'], detection=detection, entry=sel.get('entry'))
+        return 1
+    log('version detect: minecraft=%s loader=%s jar=%s mapping=%s (%s)' % (
+        detection.get('minecraft_version') or 'unknown', detection.get('loader') or 'phoenix',
+        digest[:12], sel.get('mapping_id') or '?', sel['status']))
     if digest == old_digest and not args.force:
         log('Phoenix jar up to date (%s)' % digest[:12])
+        mappings.record_state('up_to_date', sel.get('reason', ''), detection=detection,
+                              entry=sel.get('entry'))
         return 0
     if args.check:
         log('Phoenix jar changed: %s -> %s (auto-update will run on next start)' %
             (old_digest[:12] or '?', digest[:12]))
+        mappings.record_state('update_pending', sel.get('reason', ''), detection=detection,
+                              entry=sel.get('entry'))
         return CHECK_UPDATE_PENDING
+
+    mc_version = ((detection.get('minecraft_version') or '').strip()
+                  or (sel.get('entry') or {}).get('minecraft_version')
+                  or mappings.DEFAULT_MC_VERSION)
+    loader_version = (detection.get('loader_version') or '').strip()
+    mappings.record_state('in_progress', 'planning remap to %s' % digest[:12],
+                          detection=detection, entry=sel.get('entry'))
 
     loader_path = os.path.join(source_root, 'src', 'engine', 'gui', 'jni_ids_phoenix.cpp')
     if not os.path.isfile(os.path.join(source_root, 'CMakeLists.txt')) or not os.path.isfile(loader_path):
         log('source tree not found at %s; auto-update skipped, keeping existing DLL' % source_root)
+        mappings.record_state('skipped', 'source tree not found at %s' % source_root,
+                              detection=detection, entry=sel.get('entry'))
         return 0
 
     log('Phoenix update detected: %s -> %s (%s)' % (old_digest[:12] or '?', digest[:12], jar_path))
@@ -680,9 +796,14 @@ def run(args, log):
         log('AUTO-UPDATE ABORTED: %d hard error(s); existing DLL/sources left untouched' % len(hard))
         log(summarize_problems(hard, 40))
         log('details saved in %s' % fail_dir)
+        mappings.record_state('aborted', '%d hard mapping/verification error(s)' % len(hard),
+                              detection=detection, entry=sel.get('entry'),
+                              extra={'backup_dir': '', 'failed_dir': fail_dir,
+                                     'hard_errors': [list(map(str, p)) for p in hard[:20]],
+                                     'warnings': len(warnings)})
         return 1
 
-    # ---- backup, apply, sanitize ----
+    # ---- backup, apply, sanitize, refresh baseline (one transaction) ----
     ts = time.strftime('%Y%m%d-%H%M%S')
     backup_dir = os.path.join(mb.state_dir(), 'backups', ts)
     changed_files = [loader_path, hooks_path, os.path.join(update_dir, 'bridge.json')] + \
@@ -691,12 +812,32 @@ def run(args, log):
         changed_files.append(rdata)
     if marker_text is not None and marker_path not in changed_files:
         changed_files.append(marker_path)
-    baseline_files = [base_json, base_dat]
-    missing_before = [f for f in changed_files if not os.path.isfile(f)]
-    _rel_backup(source_root, update_dir, changed_files + baseline_files, backup_dir)
+    baseline_files = [base_json, base_dat,
+                      os.path.join(update_dir, 'watchdog.json'),
+                      os.path.join(update_dir, mappings.REGISTRY_NAME)]
+    txn = FileTransaction(source_root, backup_dir, changed_files + baseline_files)
 
-    def rollback():
-        _restore_backup(source_root, backup_dir, changed_files + baseline_files, missing_before)
+    def fail_update(reason, rollback=True):
+        if rollback:
+            ok_rb = txn.rollback(log)
+            log('rolling back source changes (backup: %s)%s' %
+                (backup_dir, '' if ok_rb else ' [some files could not be restored]'))
+            mappings.record_state('rolled_back', reason, detection=detection,
+                                  entry=sel.get('entry'),
+                                  extra={'backup_dir': backup_dir,
+                                         'rollback_ok': bool(ok_rb)})
+        else:
+            mappings.record_state('failed', reason, detection=detection,
+                                  entry=sel.get('entry'), extra={'backup_dir': backup_dir})
+        return 1
+
+    try:
+        txn.begin()
+    except Exception as e:
+        log('could not create update backup in %s: %s' % (backup_dir, e))
+        mappings.record_state('failed', 'backup failed: %s' % e, detection=detection,
+                              entry=sel.get('entry'))
+        return 1
 
     try:
         write_text(loader_path, new_loader)
@@ -728,10 +869,28 @@ def run(args, log):
             tokens = polymorph.randomize_rdata(rdata, wg_rules, log)
             if not tokens:
                 log('WARNING: polymorph found no sanitized identifier slots in rdata.s')
+
+        # ---- refresh baseline from the new jar + updated sources ----
+        new_loader_text = read_text(loader_path)
+        new_hook_text = read_text(hooks_path)
+        snap = mb.make_snapshot(new_jar, new_loader_text, new_hook_text, new_sites)
+        # --force on the same jar must not grow the historical label every run.
+        label = old_label or 'unknown'
+        if digest != old_digest:
+            label += ' -> auto-remapped ' + datetime.datetime.now().strftime('%Y-%m-%d')
+        wg.save_rules(update_dir, wg_rules, digest)
+        new_meta = mb.write_baseline(update_dir, snap, jar_path, digest,
+                                     os.path.getsize(jar_path), label,
+                                     mc_version=mc_version, loader='phoenix',
+                                     loader_version=loader_version)
+        new_entry = mappings.register_active(update_dir, detection, baseline_meta=new_meta,
+                                             loader_version=loader_version, label=label)
+        new_mapping_id = new_entry.get('id', '')
+        log('baseline updated: %d classes, jar %s, mapping %s' %
+            (len(snap), digest[:12], new_mapping_id))
     except Exception as e:
-        log('failed to write translated sources: %s; rolling back' % e)
-        rollback()
-        return 1
+        log('failed to write translated sources/baseline: %s' % e)
+        return fail_update('apply failed: %s' % e)
 
     # ---- build + deploy ----
     deploy_dirs = []
@@ -753,9 +912,7 @@ def run(args, log):
         mode = args.build_mode or 'auto'
         if mode == 'release' and not release_available(source_root):
             log('release build requested but build-release is not configured; cannot build')
-            log('rolling back source changes (backup: %s)' % backup_dir)
-            rollback()
-            return 1
+            return fail_update('release build directory not configured')
         use_release = (mode == 'release') or (mode == 'auto' and release_available(source_root))
         ok, _ = build_dll(source_root, log, extra_path=args.build_path, release=use_release)
         src_dll = os.path.join(source_root, 'build-release' if use_release else 'build', 'slinky.dll')
@@ -766,10 +923,7 @@ def run(args, log):
             else:
                 ok = False
         if not ok:
-            log('rolling back source changes (backup: %s)' % backup_dir)
-            rollback()
-            # the baseline was not touched yet, nothing else to restore
-            return 1
+            return fail_update('DLL build failed')
         deploy_name = wg.safe_deploy_name(wg_rules, 'phx_overlay.dll')
         if deploy_name != 'phx_overlay.dll':
             log('watchdog: phx_overlay.dll matches filename marker %r; deploying as %s' % (
@@ -783,10 +937,9 @@ def run(args, log):
             log('watchdog verify FAILED: ' + '; '.join(vprobs))
             log('rolling back source changes; existing deployed DLL stays untouched (backup: %s)'
                 % backup_dir)
-            rollback()
-            return 1
+            return fail_update('overlay verification failed: ' + '; '.join(vprobs))
         if not args.no_deploy:
-            for deploy_dir in deploy_dirs:
+            for deploy_dir in list(deploy_dirs):
                 if not deploy_binary(source_root, deploy_dir, log, src_dll=src_dll,
                                      include_pdb=not use_release, deploy_name=deploy_name):
                     log('WARNING: binary deploy failed for %s; built DLL is the new build' % deploy_dir)
@@ -796,21 +949,10 @@ def run(args, log):
     else:
         log('--no-build set: skipping cmake build/deploy')
 
-    # ---- refresh baseline from the new jar + updated sources ----
-    try:
-        new_loader_text = read_text(loader_path)
-        new_hook_text = read_text(hooks_path)
-        snap = mb.make_snapshot(new_jar, new_loader_text, new_hook_text, new_sites)
-        # --force on the same jar must not grow the historical label every run.
-        label = old_label or 'unknown'
-        if digest != old_digest:
-            label += ' -> auto-remapped ' + datetime.datetime.now().strftime('%Y-%m-%d')
-        wg.save_rules(update_dir, wg_rules, digest)
-        mb.write_baseline(update_dir, snap, jar_path, digest, os.path.getsize(jar_path), label)
-        log('baseline updated: %d classes, jar %s' % (len(snap), digest[:12]))
-    except Exception as e:
-        log('WARNING: baseline refresh failed: %s' % e)
-        return 1
+    # All source/baseline changes built and verified; the backup is retained
+    # for manual recovery but is no longer needed for rollback.
+    txn.commit()
+    log('update transaction committed (mapping %s, backup: %s)' % (new_mapping_id, backup_dir))
 
     # ---- refresh standalone app (embedded new DLL + baseline), tools and zips ----
     if not args.no_build:
@@ -828,6 +970,9 @@ def run(args, log):
                     package_portable(deploy_dirs, log)
             except Exception as e:
                 log('WARNING: deploy tool sync/package failed: %s' % e)
+    mappings.record_state('updated', 'mapping set %s committed for jar %s' % (new_mapping_id, digest[:12]),
+                          mapping_id_=new_mapping_id, detection=detection,
+                          entry=new_entry, extra={'backup_dir': backup_dir})
     log('AUTO-UPDATE DONE')
     return 0
 
@@ -865,6 +1010,10 @@ def main():
     except Exception as e:
         import traceback
         log('unexpected error: %s\n%s' % (e, traceback.format_exc()))
+        try:
+            mappings.record_state('exception', str(e))
+        except Exception:
+            pass
         return 1
 
 

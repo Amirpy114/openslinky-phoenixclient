@@ -186,12 +186,15 @@ try:
             extracted['classes'].get('monitor'), extracted['classes'].get('scheduler'),
             extracted.get('halt_classes'), extracted.get('scheduler', {}).get('delays_ms'),
             extracted.get('content_marker'), extracted.get('content_threshold')))
-        ok &= (extracted['classes'].get('monitor') == 'uCl' and
-               extracted['classes'].get('scheduler') == 'VPh' and
-               'VPh' in extracted.get('halt_classes', []) and
-               extracted.get('content_marker') == 'net/minecraft/' and
-               extracted.get('content_threshold') == 20 and
-               extracted.get('scheduler', {}).get('delays_ms') == [[5000, 30000], [15000, 60000]])
+        mon_name = extracted['classes'].get('monitor')
+        sched_name = extracted['classes'].get('scheduler')
+        ok &= (bool(mon_name) and mon_name == RULES['classes'].get('monitor') and
+               bool(sched_name) and sched_name == RULES['classes'].get('scheduler') and
+               sched_name in extracted.get('halt_classes', []) and
+               extracted.get('halt_classes') == RULES.get('halt_classes') and
+               extracted.get('content_marker') == RULES.get('content_marker') and
+               extracted.get('content_threshold') == RULES.get('content_threshold', 20) and
+               extracted.get('scheduler', {}).get('delays_ms') == RULES.get('scheduler', {}).get('delays_ms'))
 
         def decoded_of(cn):
             out = set()
@@ -199,10 +202,10 @@ try:
                 out.update(s for _pos, s in wg._decoded_tokens(m, decoders))
             return out
 
-        mon = decoded_of('uCl')
-        sched = decoded_of('VPh')
-        print('T12 uCl decoded has classRedefinedCount:', 'classRedefinedCount' in mon,
-              'VPh decoded has halt/getRuntime:', 'halt' in sched and 'getRuntime' in sched)
+        mon = decoded_of(mon_name)
+        sched = decoded_of(sched_name)
+        print('T12 %s decoded has classRedefinedCount:' % mon_name, 'classRedefinedCount' in mon,
+              '%s decoded has halt/getRuntime:' % sched_name, 'halt' in sched and 'getRuntime' in sched)
         ok &= ('classRedefinedCount' in mon and 'theUnsafe' in mon and
                'halt' in sched and 'getRuntime' in sched)
     elif jar is None:

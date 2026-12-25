@@ -142,8 +142,8 @@ static jint phoenix_window_size(Jvm *jvm, bool width) {
     if (!size[0] || !size[1]) {
         jclass cls = (*env)->GetObjectClass(env, window);
         if (!cls) return 0;
-        size[0] = (*env)->GetFieldID(env, cls, "nvd", "I");
-        size[1] = (*env)->GetFieldID(env, cls, "Tbg", "I");
+        size[0] = (*env)->GetFieldID(env, cls, "fNe", "I");
+        size[1] = (*env)->GetFieldID(env, cls, "BYi", "I");
         (*env)->DeleteLocalRef(env, cls);
         if (!size[0] || !size[1]) { (*env)->ExceptionClear(env); return 0; }
     }

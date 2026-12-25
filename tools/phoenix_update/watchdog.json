@@ -1,7 +1,7 @@
 {
  "schema": 2,
- "jar_sha256": "ccaa7ab3ad1f34acfc21e8a08a8b1a6508b914caf2a1a384dedc9371451a2dc7",
- "captured_utc": "2026-12-24T13:26:57Z",
+ "jar_sha256": "3064285c236b62e39bb82a1405aea73d513d52caf4f48933321345d210b4443b",
+ "captured_utc": "2026-12-25T17:12:07Z",
  "rules": {
   "schema": 2,
   "content_marker": "net/minecraft/",
@@ -24,8 +24,8 @@
    "pe_probe_size": 4096
   },
   "decoder": {
-   "class": "yld",
-   "method": "Aqa",
+   "class": "s_g",
+   "method": "QIc",
    "key": [
     60,
     154,
@@ -46,16 +46,16 @@
    ]
   },
   "classes": {
-   "signature": "srg",
-   "scanner": "bjl",
-   "scheduler": "VPh",
-   "module": "Cjb",
-   "monitor": "uCl",
-   "agent": "sec"
+   "signature": "jQb",
+   "scanner": "G0m",
+   "scheduler": "ADf",
+   "module": "ZOd",
+   "monitor": "BZc",
+   "agent": "QLi"
   },
   "scheduler": {
    "classes": [
-    "VPh"
+    "ADf"
    ],
    "period_seconds": 15,
    "thread": "Phoenix-Worker",
@@ -71,10 +71,10 @@
    ]
   },
   "halt_classes": [
-   "VPh"
+   "ADf"
   ],
   "agent_classes": [
-   "sec"
+   "QLi"
   ]
  }
 }

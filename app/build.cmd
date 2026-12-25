@@ -26,12 +26,19 @@ if not exist "%WATCHDOG%" (
   echo watchdog.json not found: %WATCHDOG%
   exit /b 1
 )
+set "MAPPINGS=%HERE%..\tools\phoenix_update\mappings.json"
+if not exist "%MAPPINGS%" (
+  echo mappings.json not found: %MAPPINGS%
+  echo Run: python tools\phoenix_update\mappings.py --sync
+  exit /b 1
+)
 "%CSC%" /nologo /target:exe /platform:x64 /optimize+ ^
   /out:"%OUT%" ^
   /r:System.dll /r:System.Core.dll /r:System.Management.dll /r:System.Web.Extensions.dll ^
   /resource:"%DLL%",PHX_OVERLAY_DLL ^
   /resource:"%BASELINE%",PHX_BASELINE_JSON ^
   /resource:"%WATCHDOG%",PHX_WATCHDOG_JSON ^
+  /resource:"%MAPPINGS%",PHX_MAPPINGS_JSON ^
   "%HERE%SlinkyPhoenix.cs"
 if errorlevel 1 (
   echo Build failed.
